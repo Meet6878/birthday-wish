@@ -1,0 +1,180 @@
+# ARCHITECTURE: how it fits together
+
+Stack (fixed): Next.js 16 App Router (JavaScript only) with Cache Components and Partial Prefetching on, Tailwind CSS v4, GSAP (ScrollTrigger, SplitText, DrawSVG, Flip) with `@gsap/react`, Lenis, Canvas 2D, MongoDB with Mongoose, Cloudinary, zod, Playwright.
+
+Rule homes: code style and git in `.claude/rules/general.md`; animation in `.claude/rules/animation.md`; data and security in `.claude/rules/data-security.md`. This file describes structure and flows only.
+
+## 1. Folder tree (target)
+
+```text
+src/
+  app/
+    layout.js                 fonts (Rozha One, Mukta, Kalam), <html>, base metadata
+    globals.css               @theme tokens (docs/DESIGN.md), base styles, Lenis CSS
+    page.js                   /  landing: the idea, "see the demo", "create a wish"
+    not-found.js              shared "not found" (also used for drafts and unpublished wishes)
+    robots.js                 disallow /w/ and /create
+    w/
+      layout.js               noindex/nofollow, generic title "Something is waiting for you"
+      opengraph-image.js      static generated night-sky preview (no wish data)
+      demo/page.js            /w/demo (no database, no keys)
+      demo/[variant]/page.js  /w/demo/hindi, /long-name, /one-photo, /fifteen-photos, /empty, /locked
+      [slug]/page.js          /w/[slug]
+    create/
+      layout.js               noindex; shows SetupMessage when env vars are missing
+      page.js                 passcode form, or the wish list plus a new-wish form
+      [id]/page.js            edit, publish, unpublish, delete (id = Mongo _id, not the slug)
+      preview/page.js         iframe target for the live preview (receives data by postMessage)
+    api/upload/sign/route.js  POST: signs a Cloudinary upload (session required)
+  actions/
+    auth.js                   login (rate-limited), logout
+    wishes.js                 createDraft, saveDraft, publish, unpublish, deleteWish
+  components/
+    wish/                     WishPage (server), WishExperience (client root), Sky, StoryClock,
+                              SoundButton, ParticleCanvas, SceneSection, Lightbox
+    scenes/                   Locked, Gate, NameInStars, PhotoLine, Lanterns, Letter, Candle, Garden
+    art/                      shared SVG pieces: Bulb, Peg, Lantern, Lamp, Cake, Flame, Flower, Hills
+    creator/                  CreatorForm, steps/ (Her, Photos, Reasons, Letter, Finish),
+                              PhotoUploader, LivePreview, PasscodeForm, SetupMessage
+  data/
+    demo-wish.js              made-up demo person, SVG placeholder photos in public/demo/
+    demo-variants.js          test variants derived from the demo (made-up data only)
+    default-copy.js           all default text, per relationship
+    themes.js                 marigold, rose, jasmine: accent, ink, flower type
+  lib/
+    gsap.js                   the only GSAP import point; registers plugins once (client)
+    story.js                  pure: present scenes, section heights, clock and sky mapping
+    public-wish.js            pure: buildPublicWish(wish, nowMs), used by the server and the preview
+    schema.js                 zod schemas shared by form and server
+    audio.js                  Web Audio music box, uploaded-track player, mic blow detector
+    particles.js              shared canvas loop and particle registries
+    env.js                    server-only: which env vars are missing
+    db.js                     server-only: cached Mongoose connection on globalThis
+    wishes.js                 server-only: getWishBySlug (cached), creator reads, toPlain
+    session.js                server-only: sign/verify cookie, requireCreator, isCreator
+    cloudinary.js             server-only: sign params, verify assets, destroy
+  models/
+    Wish.js, LoginAttempt.js
+public/demo/                  SVG placeholder "photos" for the demo
+scripts/check.mjs             npm run check
+tests/                        Playwright specs (screens, unlock, reduced motion)
+```
+
+## 2. Routes
+
+| Route | Rendering | Data | Notes |
+| :- | :- | :- | :- |
+| `/` | static | none | Links to `/w/demo` and `/create` |
+| `/w/demo` | static shell + request-time unlock check | `demo-wish.js` | Works with no env vars |
+| `/w/demo/[variant]` | `generateStaticParams` over the variants | `demo-variants.js` | Test cases; `locked` has `unlockAt` far in the future |
+| `/w/[slug]` | static shell, wish streams behind `<Suspense>` | MongoDB (cached) | Drafts only for the creator; else `notFound()` |
+| `/create` | shell + session read behind `<Suspense>` | MongoDB (uncached) | Setup message if env vars are missing |
+| `/create/[id]` | same | MongoDB (uncached) | Edit, publish, unpublish, delete |
+| `/create/preview` | client-only | postMessage from the parent | Same origin only |
+| `/api/upload/sign` | Route Handler, `POST` | none | Session first, then zod |
+
+`/w/demo` and `/w/demo/[variant]` are static segments, so they win over `[slug]`. A `nanoid(12)` slug can never be `demo`.
+
+## 3. Server and client boundaries
+
+- **Server only** (`import "server-only"`): `lib/db.js`, `lib/wishes.js`, `lib/session.js`, `lib/cloudinary.js`, `lib/env.js`, `models/*`, `actions/*`, the sign route.
+- **Shared, pure** (no secrets, no DOM): `lib/schema.js`, `lib/story.js`, `lib/public-wish.js`, `data/*`.
+- **Client** (`'use client'`): `WishExperience` and everything it renders, `Locked`, the creator form, `lib/gsap.js`, `lib/audio.js`, `lib/particles.js`.
+- **The only wish data that crosses to the browser is a `PublicWish`**, built by `buildPublicWish()`: resolved text (defaults filled in), `age` or null, `flowerCount`, `sender` `{ name, at }`, photos without `publicId`, reasons, letter, final message, music `{ kind, url }`, reply `{ number, text }` or null, theme, and the list of present scenes. No `_id`, `publicId`, timestamps or status.
+
+## 4. Data model
+
+```js
+// models/Wish.js (Mongoose); field rules in docs/PRD.md §4
+{
+  slug: { type: String, unique: true, index: true },      // nanoid(12)
+  status: { type: String, enum: ['draft', 'published'], default: 'draft' },
+  name, nickname, relationship, birthDate /* 'YYYY-MM-DD' string */, showAge,
+  senderName, revealSender, gateLine,
+  photos: [{ url, publicId, width, height, caption, date, focalPoint: { x, y } }],
+  reasons: [String], letter, finalMessage,
+  music: { kind, url, publicId, bytes },
+  replyWhatsApp, unlockAt /* Date (UTC) | null */, unlockTimeZone /* default 'Asia/Kolkata' */,
+  theme, scenes: { photos, lanterns, letter, candle },
+  publishedAt,
+}  // timestamps: true
+
+// models/LoginAttempt.js
+{ key /* sha256(ip + SESSION_SECRET) */, count, expiresAt /* TTL index, 15 min */ }
+```
+
+`birthDate` is a plain date string so no time zone can shift it by a day.
+
+## 5. Unlock flow (the surprise must not leak)
+
+1. `w/[slug]/page.js` is not async. It renders `<Suspense fallback={<NightShell />}><WishPage params={params} /></Suspense>`. The fallback (an empty night sky) is the static shell.
+2. `WishPage` (server): `await params` → `await connection()` → `getWishBySlug(slug)` → missing → `notFound()`. Draft → `isCreator()` or `notFound()`.
+3. `now = Date.now()`. If `unlockAt` is set and `now < unlockAt`, render only `<Locked unlockAt={iso} serverNow={now} />`. Nothing else from the wish is rendered or passed as props, so nothing is in the HTML or the RSC payload.
+4. Otherwise render `<WishExperience wish={buildPublicWish(wish, now)} />`.
+5. `Locked` runs the countdown with `offset = serverNow − Date.now()` (the phone's clock may be wrong). At zero it calls `router.refresh()`; if the server still says locked, it retries after 5 s.
+6. Metadata and the OG image for `/w/*` are static and generic, and never read the database.
+7. Proof (acceptance item 25): fetch `/w/demo/locked` and search the HTML for the demo name.
+
+## 6. Caching
+
+- `getWishBySlug(slug)`: `'use cache'`, `cacheLife('hours')`, `cacheTag('wish:' + slug)`, `.lean()`, then `toPlain()` (`_id` → string, Dates → ISO strings). Returns the plain object, or `null` when missing (thrown errors lose their type across the cache boundary).
+- Server actions call `updateTag('wish:' + slug)` after every save, publish, unpublish and delete (`updateTag` works only in Server Actions).
+- Creator reads (`/create`, `/create/[id]`) are uncached, behind `<Suspense>`, so the editor always sees fresh data.
+- On serverless the runtime `use cache` store is per instance and short-lived. Correctness relies on the tags, not on hit rate.
+- `Date.now()` is only read after `connection()`, never inside a cached function.
+
+## 7. Creator session and actions
+
+- Cookie `bw_session` = `base64url(payload).base64url(HMAC-SHA256(payload, SESSION_SECRET))`, payload `{ v: 1, exp }`. Set as `httpOnly`, `secure` in production, `sameSite: 'lax'`, `path: '/'`, 30 days. Verified with `timingSafeEqual`. Uses `node:crypto`, with no session library.
+- `login(passcode)`: check `LoginAttempt` first (5 failures per 15 min per hashed IP), compare SHA-256 digests with `timingSafeEqual`, then set the cookie.
+- Every action: `await requireCreator()` → zod `safeParse` → database write → `updateTag` → return `{ ok, data | errors }` (expected failures are returned, not thrown).
+- Autosave: the form debounces 800 ms. The first change calls `createDraft` and then `router.replace('/create/' + id)`.
+
+## 8. Upload flow (Cloudinary, signed, direct from the browser)
+
+1. **Prepare in the browser:** check type and size. Decode with `createImageBitmap`. For HEIC, decode natively where the browser can (Safari); otherwise upload the original HEIC (≤ 10 MB) and let Cloudinary convert it on delivery. Resize to at most 2560 px on the long edge and encode as JPEG at quality 0.85.
+2. **Sign:** `POST /api/upload/sign` with `{ kind: 'photo' | 'music', wishId }`. The route checks the session, validates with zod, and signs only a fixed set: `timestamp`, our folder `birthday-wish/<wishId>`, and the allowed formats (photo: jpg, png, webp, heic; music: mp3). It never signs parameters sent by the client.
+3. **Upload** straight to `https://api.cloudinary.com/v1_1/<cloud>/<image|video>/upload` (Cloudinary stores audio as `video`), using XHR for progress.
+4. **Save:** the form stores `{ url, publicId, width, height }`. On save, the server checks the URL host and folder, and verifies new assets with the Admin API (exists, in our folder, format, `bytes` ≤ 10 MB for photos and ≤ 8 MB for MP3).
+5. **Clean up:** photos removed from a wish are destroyed on save. `deleteWish` destroys every photo, the music and the folder.
+6. **Delivery:** `next/image` with `remotePatterns` for `res.cloudinary.com/<cloud>/image/upload/**`. The first two prints use `preload` (the `priority` prop is deprecated in Next 16), the rest are lazy. Cropping uses `object-position` from `focalPoint`. Demo SVGs are served `unoptimized` (automatic for `.svg`).
+
+Exact Cloudinary parameter names (`folder` versus `asset_folder`, size limits) are checked against the current Cloudinary docs in Phase 4.
+
+## 9. Animation layers
+
+One client root, `WishExperience`, owns Lenis, the story ScrollTrigger and four layers:
+
+| z | Layer | What | Driven by |
+| :- | :- | :- | :- |
+| 0 | **Sky** | Fixed gradient (`--sky-top`, `--sky-horizon`), a static star field (drawn once), the sun | One scrubbed ScrollTrigger over the whole story → story minute → colour interpolation |
+| 10 | **Particles** | One fixed `<canvas>`, pixel ratio ≤ 2, one loop on `gsap.ticker` | Locked twinkles, gate sparks, name stars. Runs only while one of those is visible and the tab is visible |
+| 20 | **Scenes** | One `<section>` per present scene (height from `story.js`) with a `sticky top-0 h-svh` stage | One scrubbed timeline per scene, scoped with `useGSAP` |
+| 30 | **Interface** | Story clock, sound button, scroll hint, lightbox | Story minute (clock), audio state |
+
+- `story.js` turns the `PublicWish` into the present scenes with `{ id, startMinute, endMinute, heightSvh }`, plus `minuteAt(progress)` and `skyAt(minute)`. It is pure and unit-tested.
+- Per-frame updates write CSS variables and text through refs or `gsap.quickSetter`, never React state.
+- The text colour is a CSS variable `--fg` on the story root: light, then transparent during the text-free window, then dark.
+- **Gate lock:** `lenis.stop()` plus `data-scroll-locked` on `<html>` (overflow hidden on the root element does not break sticky). `history.scrollRestoration = 'manual'`, so a reload starts at the gate.
+- **Next 16 Activity:** with Cache Components, a page you navigate away from stays mounted but hidden, and its effects are cleaned up. All GSAP, Lenis, audio and canvas work must start in effects (`useGSAP`) and stop in their cleanup.
+- **Live preview:** `/create/preview` renders `WishExperience` in an iframe (its own window, scroll and ScrollTriggers). The form posts a `PublicWish` built with `buildPublicWish()`, debounced 400 ms, with `targetOrigin = location.origin`. The iframe checks `event.origin`.
+
+## 10. Environment variables
+
+| Name | Secret | Used by | Needed for |
+| :- | :- | :- | :- |
+| `MONGODB_URI` | yes | `lib/db.js` | `/create`, `/w/[slug]` |
+| `CREATOR_PASSCODE` | yes | `actions/auth.js` | `/create` |
+| `SESSION_SECRET` | yes (≥ 32 random chars) | `lib/session.js` | `/create`, drafts |
+| `CLOUDINARY_CLOUD_NAME` | no, server-read | `lib/cloudinary.js`, `next.config.mjs` (`remotePatterns`) | uploads, photos |
+| `CLOUDINARY_API_KEY` | no (sent with signed uploads) | `lib/cloudinary.js` | uploads |
+| `CLOUDINARY_API_SECRET` | yes | `lib/cloudinary.js` | signing, deletes |
+| `NEXT_PUBLIC_SITE_URL` | no | share links, `metadataBase` | links and previews |
+
+`/w/demo` needs none of them. `lib/env.js` reports the missing ones by name to `SetupMessage`. Values live only in `.env.local` (git-ignored); `.env.example` lists the names.
+
+## 11. Checks and tests
+
+- `npm run check` (`scripts/check.mjs`, Node, cross-platform): ESLint, then fail on any `.ts`, `.tsx`, `.mts` or `.cts` file in `src/`, then `next build`.
+- Stop hook (`.claude/hooks/lint-on-stop.mjs`): runs ESLint and blocks Claude from finishing while it fails.
+- Playwright (from Phase 1) against `next start`: screenshots of each scene at 0, 50 and 100% at 360×800, 390×844, 768×1024 and 1440×900 into `screenshots/` (git-ignored), a reduced-motion project, the unlock source check on `/w/demo/locked`, and console-error and horizontal-overflow checks.

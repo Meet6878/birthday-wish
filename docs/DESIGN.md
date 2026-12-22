@@ -1,0 +1,205 @@
+# DESIGN: how it looks and moves
+
+The one idea: **her birthday begins at midnight, and scrolling moves time forward until sunrise.** Every colour, easing and object below serves that night. If an effect does not belong to it, leave it out.
+
+Animation code rules (GSAP, Lenis, canvas, reduced motion) live in `.claude/rules/animation.md`. This file covers the look, the timing and the storyboards.
+
+## 1. Colour tokens
+
+Defined once in `@theme` in `src/app/globals.css`. Contrast ratios below were measured (WCAG formula).
+
+### Sky stops (keyed to story time, see §5)
+
+| Token | Hex | Story time | Light text `#F4EDE0` | Dark text `#2A1E1A` |
+| :- | :- | :- | :- | :- |
+| `sky-ink` | `#0C1226` | 11:59 PM to 12:00 AM | 15.96 | – |
+| `sky-deep` | `#1B2B4B` | 2:30 AM | 12.07 | – |
+| `sky-predawn` | `#2C4163` | 5:30 AM until the candle is out | 8.83 | – |
+| `sky-rose` | `#C98A8F` | 5:50 AM | – | 5.79 |
+| `sky-peach` | `#F3B98D` | 6:00 AM | – | 9.34 |
+| `sky-morning` | `#FBE9C9` | 6:10 AM onwards | – | 13.55 |
+
+- The sky is a vertical gradient: the current stop at the top and a slightly lighter mix toward the horizon. From the candle onwards the horizon band leads the top by about five story minutes, so dawn starts low.
+- **Text-free window:** from the candle going out (about 5:44) until 5:50, neither text colour is readable, so no text, clock included, is shown.
+
+### Fixed colours
+
+| Token | Hex | Use |
+| :- | :- | :- |
+| `text-light` | `#F4EDE0` | All text up to `predawn` |
+| `text-dark` | `#2A1E1A` | All text from `rose` onwards, and ink on paper |
+| `glow` | `#F6A93B` | Bulbs, lamp, lantern light, flame. Light only, never text on light skies (1.1 to 1.7:1) |
+| `paper` | `#F4EDE0` | Prints, letter, lantern paper, reason scrolls |
+| `paper-ink` | `#3B2A20` | Letter and caption ink on paper (11.7:1) |
+| `star` | `#FFF6E0` | Stars and particles |
+
+### Theme accents (change accent and flower, never the sky)
+
+| Theme | Accent | Text on accent | Flower |
+| :- | :- | :- | :- |
+| `marigold` (default) | `#E8912D` | `#2A1E1A` (6.56) | Marigold: layered round ruffled petals, deep orange centre |
+| `rose` | `#B23A4E` | `#FFF8EE` (5.52) | Rose: spiral cup of 5 to 7 petals |
+| `jasmine` | `#4F6E41` | `#FFF8EE` (5.47) | Jasmine: white five-point star petals; the accent is the leaf green |
+
+Buttons on the morning sky get a 2 px `text-dark` border (an ink stamp, not a glow), because marigold is only 2.07:1 against `sky-morning`. Theme data lives in `src/data/themes.js`.
+
+## 2. Type
+
+Loaded with `next/font/google`, subsets `latin` + `devanagari`, `display: 'swap'`, exposed as CSS variables.
+
+| Role | Font | Weight | Size (fluid) | Line height |
+| :- | :- | :- | :- | :- |
+| Her name, gate clock | Rozha One | 400 (only weight) | name `clamp(3rem, 14vw, 9rem)`, clock `clamp(5rem, 28vw, 14rem)` | 1.0 |
+| Big lines (`display`) | Rozha One | 400 | `clamp(2rem, 8vw, 4.5rem)` | 1.1 |
+| Heading (`title`) | Mukta | 600 | `clamp(1.5rem, 5vw, 2.5rem)` | 1.2 |
+| Body | Mukta | 400 | `1.0625rem` (17 px) | 1.6 |
+| Small, clock pill | Mukta | 500, `tabular-nums` | `0.875rem` | 1.4 |
+| Letter | Kalam | 400 | `clamp(1.125rem, 4.5vw, 1.5rem)` | 1.75 |
+| Captions, lantern labels | Kalam | 400 | `1rem` | 1.5 |
+
+- Hindi text uses the same families. Never split Devanagari by character (see the animation rules).
+- The longest names (40 characters) wrap to two lines in the name scene and the gate.
+
+## 3. Space, layout, touch
+
+- Spacing scale: 4 px base (`1 = 4px`), using Tailwind's default scale. Stage padding is `max(1.25rem, env(safe-area-inset-*))`.
+- Breakpoints, mobile first: 360 (design base), 390, 768 (`md`), 1024 (`lg`), 1440 (`xl`), plus phone landscape (`(orientation: landscape) and (max-height: 500px)`).
+- Desktop uses its width. There is no phone column in the middle: the photo line shows more prints, the letter sits beside its lamp, and the garden field is wider.
+- Touch targets are at least 44 × 44 px. The gate's target is the whole stage.
+- Interface layer: the story clock sits top-right and the sound button top-left, both inside the safe areas, and both stay visible.
+
+## 4. Motion tokens
+
+| Token | GSAP ease | CSS equivalent | Use |
+| :- | :- | :- | :- |
+| `ease-sky` | `none` + scrub `1.2` | – | Sky colour and sun. Heavy, follows scroll with lag |
+| `ease-heavy` | `power3.inOut` | `cubic-bezier(.65,0,.35,1)` | Big objects: paper unfold, stars gathering, auto-scroll |
+| `ease-light` | `back.out(1.7)` | `cubic-bezier(.34,1.56,.64,1)` | Small objects: bulbs, pegs, buttons, petals |
+| `ease-ink` | `power1.out` | `cubic-bezier(.25,.46,.45,.94)` | Text and ink reveals |
+| `ease-burst` | `expo.out` | `cubic-bezier(.16,1,.3,1)` | Gate light burst, flame snuffing |
+
+| Duration | Value | Use |
+| :- | :- | :- |
+| `quick` | 0.24 s | Taps, toggles |
+| `base` | 0.5 s | Small object moves |
+| `slow` | 0.9 s | Clock flip, lightbox |
+| `heavy` | 1.6 s | Light burst, music fade-in |
+| `dark-hold` | 1.0 s | Darkness after the flame |
+| `auto-sunrise` | 6 s | Auto-scroll from flame-out into the garden |
+
+Scene timelines use `scrub: 0.6`. Every scene has at least one **still beat**, a stretch of scroll where nothing moves, so the next moment lands. No two scenes enter the same way.
+
+## 5. Story time and scroll length
+
+Section height includes the 100 svh sticky stage. Scroll length = height − 100 svh.
+
+| # | Scene | Starts at | Section height | Notes |
+| :- | :- | :- | :- | :- |
+| 1 | Gate | 11:59 PM | 150 svh | Clock is 11:59 until the tap, then 12:00. Scroll locked until the tap |
+| 2 | Name in stars | 12:00 AM | 350 svh | Peak 1 |
+| 3 | Photo line | 1:00 AM | 100 + clamp(55 × photos, 150, 800) svh | |
+| 4 | Lanterns | 2:30 AM | 100 + clamp(45 × reasons, 150, 450) svh | Skipped if no reasons or switched off |
+| 5 | Letter | 4:00 AM | 100 + clamp(6 × estimated lines, 150, 600) svh | Skipped if no letter or switched off |
+| 6 | Candle | 5:30 AM | 400 svh | Peak 2. Without the candle it becomes a 200 svh *dawn bridge* (horizon only) |
+| 7 | Garden | 6:10 AM | 300 svh | Clock runs to 6:40 |
+
+- The clock interpolates linearly from a scene's start time to the **next present scene's** start time. A skipped scene's hours fold into the previous scene, so the clock never jumps and the sky (keyed to story time) stays correct.
+- The dawn segment (5:30 to 6:10) always exists, because the rule of no text between `predawn` and `rose` needs a text-free stretch.
+- Inside the candle scene, story time is not linear: 0 to 50% of the scene is 5:30 to 5:44, the dark hold covers 5:44 to 5:46, and the rest runs 5:46 to 6:10.
+
+## 6. Storyboards
+
+Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% of that scene's scroll, then the phone notes and the reduced-motion version. "RM" means reduced motion: no Lenis, no scrub, no particles, and every scene a still, complete picture with simple fades.
+
+### 0. Locked (only when `unlockAt` is in the future)
+
+- **Start:** ink sky, static star field, a few stars twinkling. Centre: "Something is waiting for you" (display) and a countdown `02 : 14 : 05 : 33` (Rozha One numerals) with small labels days / hours / min / sec. No wish data at all.
+- **Interaction:** a tap anywhere makes a star bloom and twinkle at the tap point (shared canvas, a short burst, then the loop stops). At zero: "It's time" and the route refreshes.
+- **No scroll story:** this is a single screen.
+- **Phone:** the countdown sits in one row at 360 px with 2.5rem numerals. **RM:** stars static; the countdown updates without a tick animation.
+
+### 1. The gate (11:59 PM), peak lead-in
+
+- **Start:** ink sky. A huge clock `11:59` in Rozha One, the colon blinking every second. Under it the creator's `gateLine` (body, light). If `revealSender = start`, "from {senderName}" in small text. A quiet hint "tap anywhere" breathes slowly. Scroll is locked.
+- **Tap:** the digits flip card-style to `12:00` (`slow`, `ease-burst`). Warm light spreads as a `clip-path: circle()` from the tap point (`heavy`), then settles into the night. About 60 sparks from the shared canvas. The music fades in over 1.6 s. Scroll unlocks and the hint becomes a small falling line, meaning "scroll".
+- **0%:** clock 12:00, centred. **25%:** the gate line fades and drifts up 12 px. **50%:** the big clock shrinks and travels toward the top-right corner. **75%:** it lands exactly on the story clock pill, which takes over (crossfade). **100%:** an empty night sky; the corner clock reads 12:00.
+- **Phone:** clock `28vw`; the gate line is at most 2 lines. **RM:** the digits crossfade, there is no burst, and the clock fades into the corner.
+
+### 2. Her name in stars (12:00 to 1:00 AM), peak 1
+
+- **Start:** 700 (phone) to 1,600 (desktop) stars scattered across the stage, dim. "Happy birthday" hidden.
+- **0%:** the stars start drifting toward their targets, sampled from her name drawn offscreen.
+- **25%:** most stars are in flight on curved paths, the nearest arriving first, and brightening.
+- **35% (peak):** her name is fully formed in stars. A twinkle passes along it from left to right, and "Happy birthday" inks in below.
+- **50%:** **still beat.** The name holds. Only a soft twinkle, and stars move away from her finger and spring back.
+- **75%:** the stars loosen and rise outward. "Happy birthday" fades word by word.
+- **100%:** the stars have become part of the sky field. The clock reads 1:00.
+- **Phone:** the name fits 86% of the width; names over about 12 characters wrap at a space onto two lines. **Desktop:** larger name, denser stars. **RM:** her name set in Rozha One over a static star texture, with "Happy birthday" below. Fade only.
+
+### 3. The photo line (1:00 to 2:30 AM)
+
+- **Start:** a single string (SVG catenary) with a bulb every print. Prints are cream, *undeveloped*, and hang from pegs. Each keeps its own aspect ratio (clamped 0.6 to 1.6) and is cropped around `focalPoint` (`object-position`).
+- **0%:** the string draws in from the left (DrawSVG); the first print slides in from the right.
+- **25%:** the track moves left; print 1 reaches the centre. Its bulb switches on, the cream layer fades, then the grey copy fades, and the colour has developed.
+- **50%:** the middle prints develop one by one. Prints swing on their pegs with scroll speed (±8°, springing back).
+- **75%:** later prints. Developed prints stay in colour and their bulbs stay lit.
+- **100%:** the last print is centred and developed. **Still beat**: the whole lit line rests.
+- **Tap a print:** Flip into a full-screen view with its caption (Kalam) and date. Close by tap, Esc, swipe down, or simply scrolling (never trap her).
+- **Phone:** print height 46 svh, one print in focus. **Desktop:** 55 svh, two or three visible. **Landscape:** 60 svh. **RM:** a vertical gallery of developed prints with captions; tapping still opens the full view (fade).
+
+### 4. Lanterns (2:30 to 4:00 AM)
+
+- **Start:** deep sky. Closed paper lanterns wait below the stage, one per reason, each labelled in Kalam ("one", "two", …).
+- **0%:** lantern 1 rises, its inner light flickering.
+- **25%:** lantern 1 opens by itself as it passes the middle (unless she tapped it first): a paper scroll unrolls below it (`clip-path`) with the reason in `paper-ink`.
+- **50%:** the scroll rolls up and lantern 1 floats high and small, staying as a warm dot in the sky until dawn. The middle reasons follow the same rise, open and float.
+- **75%:** later lanterns.
+- **100%:** every lantern is a dot in the sky. **Still beat.**
+- **Tap:** opens that lantern at once. If she keeps scrolling, it continues as if opened by scroll. Scrolling back up resets it.
+- **Phone:** one lantern in focus, scroll text at most 80vw. **Desktop:** lanterns spread across the width, two in focus. **RM:** lanterns in a column with every scroll open.
+
+### 5. The letter (4:00 to 5:30 AM)
+
+- **Start:** a desk lamp (SVG) casts a warm cone (opacity only). A folded page lies in the light.
+- **0%:** the page unfolds (two halves rotate flat, transform only).
+- **25%:** "Dear {nickname or name}," and the first lines ink in, revealed by `clip-path` from the left, one line at a time.
+- **50%:** lines keep inking at her scroll speed. The page slides up so the newest line stays near 55% of the screen height.
+- **75%:** last lines, then the sign-off "— {senderName}" if `revealSender` is not `never`.
+- **100%:** the whole letter is readable. **Still beat**: the lamp hums.
+- **Phone:** page 92vw. **Desktop:** page about 640 px beside the lamp, with a window showing the sky. **RM:** the open page with all text, fade in.
+
+### 6. The candle (5:30 to 6:10 AM), peak 2
+
+- **Start:** almost dark. A small cake with one lit candle; the flame is the only light. "Make a wish, {nickname or name}" (display, light) and the hint "tap the flame, or blow". A secondary button "blow with mic".
+- **0%:** the cake rises out of the dark into the flame's light.
+- **25%:** **still beat.** The flame breathes; the vignette closes in.
+- **45%:** the flame leans and shrinks, as if from a breath.
+- **50% (flame out):** the flame snuffs (`ease-burst`), a smoke thread draws upward (DrawSVG), all text and the clock fade out.
+- **50 to 58%:** **darkness.** Nothing moves for about one second of scroll.
+- **75%:** a rose band glows at the horizon and widens; the sky passes `rose` (5:50). The cake sinks into silhouette, the stars thin out.
+- **100%:** `peach` to `morning`; the rim of the sun touches the horizon. The garden begins.
+- **Tap, hold or blow:** the page scrolls quickly to the flame-out point (the scrub snuffs the flame), waits `dark-hold`, then scrolls slowly over 6 s into the garden. Any touch or wheel during the auto-scroll hands control back to her.
+- **Mic:** asked only after she taps "blow with mic". A sustained loud level for about 300 ms counts as a blow. The mic stops when the flame is out. Nothing is recorded.
+- **Phone:** cake about 40% of the width at the lower third. **RM:** a tap snuffs the flame with a fade; after one second the sky shows the sunrise state and a "see the sunrise" button jumps to the garden.
+
+### 7. Sunrise garden (6:10 to 6:40 AM)
+
+- **Start:** morning sky, the sun half up, a field of layered hills (SVG). Buds in rows with depth: N = her age if `showAge` and 1 to 60, otherwise 24.
+- **0%:** the sun climbs slowly (`ease-sky`).
+- **25%:** the flowers open in a wave from left to right: each stem draws, then the petals unfold (`ease-light`). If the age is shown, "{age} flowers for {age} years" appears in dark display type.
+- **50%:** all open. **Still beat.** A few petals drift.
+- **75%:** `finalMessage` inks in word by word; "— {senderName}" if `revealSender = end`.
+- **100%:** buttons: "Reply on WhatsApp" (if a number is set) and "Watch again", which scrolls back to the name scene over about 3.5 s so the sky rewinds to midnight. The clock reads 6:40.
+- **Phone:** about 3 rows of flowers; the message sits over the field. **Desktop:** a wide field, with the message beside the sun. **RM:** all flowers open, message and buttons visible.
+
+## 7. Artwork
+
+- Everything is drawn in code as SVG or canvas: string, bulbs, pegs, prints, lanterns, lamp, paper, cake, flame, smoke, hills, sun and flowers. There are no image assets besides the user's photos and the demo's SVG placeholders.
+- Style: flat shapes with soft paper texture (SVG noise at low opacity), warm light as radial gradients that animate by opacity only.
+- **Avoid:** pink and purple gradients, floating heart emoji, glass cards, glowing borders, emoji used as artwork, stock pictures, and the same fade-up entrance on every section. No characters from films or brands.
+
+## 8. Sound
+
+- The built-in track is an original music-box loop in Web Audio: about 16 bars, pentatonic, bell-like sine partials with a fast attack and long decay, and a soft low drone. It fades in from the gate tap and pauses when the tab is hidden.
+- A short soft "flick" plays on the gate flip; the candle snuff is silence (the music dips 6 dB through the darkness, then swells back with the sunrise).
+- The mute button is always visible, `aria-pressed`, at least 44 px.

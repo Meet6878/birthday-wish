@@ -1,0 +1,145 @@
+# PRD: Midnight to Sunrise
+
+A birthday surprise website. The creator fills in one form and gets a private link. She opens it on her phone, usually from WhatsApp or Instagram, and scrolls through one night: midnight at the top, sunrise at the bottom. Scrolling is the only thing that moves time.
+
+Look, timing and storyboards: `docs/DESIGN.md`. How it is built: `docs/ARCHITECTURE.md`. The original brief: `docs/PROMPT.md`.
+
+## 1. Users
+
+| User | Context | Wants |
+| :- | :- | :- |
+| **Creator** (one person, holds the passcode) | Desktop or phone, a few evenings before her birthday | To make something that feels hand-made and personal without design skills, and to be sure nothing leaks early |
+| **Birthday girl** (the recipient) | Phone, in a WhatsApp or Instagram in-app browser, often at midnight, sometimes on slow data | A surprise that feels personal, never confusing, never stuck, and readable at her own pace |
+
+There is one creator per deployment (one `CREATOR_PASSCODE`). The creator can make several wishes.
+
+## 2. User stories
+
+### Creator
+
+1. I enter the passcode once and stay signed in on this device for 30 days.
+2. I fill in her name, nickname, relationship, birthday and whether to show her age, and see sensible default text that matches the relationship.
+3. I add 1 to 15 photos from my phone or computer, including iPhone HEIC photos, then reorder them by dragging, add a caption and date to each, and tap the photo to set its focal point.
+4. I write up to 10 reasons, a letter and a final message, or leave them empty to skip those scenes.
+5. I choose music (built-in, my own MP3 up to 8 MB, or none), a theme, which middle scenes to show, an optional unlock time with time zone, and an optional WhatsApp number for her reply.
+6. Everything saves as a draft while I type, and a phone-sized live preview shows the result.
+7. I publish, then copy the link or share it straight to WhatsApp.
+8. I can come back, edit (the link stays the same), unpublish or delete. Delete also removes the photos and music from Cloudinary.
+
+### Birthday girl
+
+9. The WhatsApp link preview says "Something is waiting for you" over a night sky and spoils nothing.
+10. If I open it too early I see a countdown, and nothing about the wish is in the page.
+11. One tap on the 11:59 clock starts the night: the clock turns to midnight and music begins. From then on, my scroll controls time.
+12. I see my name written in stars, the photos developing on a string of lights (tap to open one), lanterns carrying reasons (tap to open, or just keep scrolling), and a letter that inks in at my reading speed.
+13. I blow out the candle by tapping, holding, or blowing into the mic, and my wish brings the sunrise.
+14. In the garden one flower opens for every year, then the final message and who it is from. I can reply on WhatsApp or watch again.
+15. With reduced motion turned on, I still get every word, photo and button as calm still scenes.
+
+## 3. Scenes
+
+| # | Story time | Scene | Present when |
+| :- | :- | :- | :- |
+| 0 | before the day | Locked | `unlockAt` is in the future (replaces the whole story) |
+| 1 | 11:59 PM | The gate | always |
+| 2 | 12:00 AM | Her name in stars | always |
+| 3 | 1:00 AM | The photo line | `scenes.photos` on (photos are required) |
+| 4 | 2:30 AM | Lanterns | `scenes.lanterns` on and at least 1 reason |
+| 5 | 4:00 AM | The letter | `scenes.letter` on and the letter is not blank |
+| 6 | 5:30 AM | The candle | `scenes.candle` on; otherwise a text-free dawn bridge |
+| 7 | 6:10 AM | Sunrise garden | always |
+
+Scenes 2 and 6→7 are the peaks. Scene rules:
+
+- **Never trap her:** every tap interaction also completes by scrolling. The gate is the only exception.
+- Scrolling back up reverses each scene cleanly.
+- Skipped scenes close their gap in both the scroll and the clock.
+
+## 4. Fields and limits
+
+Validation lives in one zod schema (`src/lib/schema.js`) used by the form and the server. Limits marked * are our choice (the brief did not set them).
+
+| Field | Type | Rules |
+| :- | :- | :- |
+| `name` | string | Required, trimmed, 1–40 characters (counted as graphemes), any language |
+| `nickname` | string | Optional, ≤ 30 * |
+| `relationship` | enum | `crush` (default *), `girlfriend`, `friend`. Changes default text only |
+| `birthDate` | `YYYY-MM-DD` string | Optional *, not in the future, year ≥ 1900 * |
+| `showAge` | boolean | Default `true` *. Age shown only if birthDate is set and the age is 1–60, else 24 flowers and no number |
+| `senderName` | string | Optional, ≤ 40 * |
+| `revealSender` | enum | `start`, `end` (default *), `never`. Empty `senderName` behaves as `never` |
+| `gateLine` | string | Optional, ≤ 90 * (default from copy) |
+| `photos[]` | array | 1–15 items: `url` (our Cloudinary folder only), `publicId`, `width`, `height` (positive integers), `caption` ≤ 80 *, `date` optional `YYYY-MM-DD`, `focalPoint` `{x, y}` in 0–1 (default 0.5, 0.5) |
+| `reasons[]` | array | 0–10 strings, each 1–140 characters, blanks dropped |
+| `letter` | string | ≤ 2,000 characters, line breaks kept |
+| `finalMessage` | string | ≤ 200 (default from copy when empty) |
+| `music` | object | `{ kind: 'builtin' \| 'upload' \| 'none' }`; `upload` adds `url`, `publicId`, `bytes` ≤ 8 MB, MP3 only |
+| `replyWhatsApp` | string | Optional, international format, stored as 8–15 digits * |
+| `unlockAt` | Date or null | Optional; entered as local date and time plus `unlockTimeZone` (IANA name, default `Asia/Kolkata`), stored in UTC |
+| `theme` | enum | `marigold` (default), `rose`, `jasmine` |
+| `scenes` | object | `{ photos, lanterns, letter, candle }`, all default `true` |
+| `slug` | string | `nanoid(12)`, created once, never derived from her name |
+| `status` | enum | `draft` (default) or `published` |
+
+**Default text** lives in `src/data/default-copy.js`, per relationship. `crush` is light and warm with no pressure, and never says "love", "mine" or "forever" unless the creator types it. `girlfriend` can be openly romantic. `friend` is funny and fond. The UI copy is English; names and user text can be in any language.
+
+**Her age** is counted to the occurrence of her birthday nearest the reference date: `unlockAt` if set, otherwise the request time in `unlockTimeZone`. A 29 February birthday falls on 28 February in non-leap years.
+
+## 5. Edge cases
+
+- **Names:** `Ananya`, `अनन्या`, 40 characters, names with spaces, right-to-left scripts (`dir="auto"` on all user text), emoji.
+- **Photos:** 1 photo; 15 photos; tall, wide and square mixed; panoramas wider than 1.6:1 (cropped around the focal point); HEIC from iPhone; files over 10 MB after shrinking (rejected with a message); non-images (rejected).
+- **Empty content:** no reasons, no letter, all middle scenes off (the story is gate, name, dawn bridge, garden), no birthday, age hidden, age out of range, no sender name, no WhatsApp number (reply button hidden).
+- **Time:** unlock time passes while the page is open (the route refreshes); the phone's clock is wrong (the countdown uses the server time offset); viewed days before or after the birthday; 29 February.
+- **Status:** a draft link opened by anyone but the creator, an unpublished wish and a deleted wish all show the same "not found" page.
+- **Setup:** missing env vars (`/create` names them; `/w/demo` still works); database down (the wish page shows a gentle "couldn't load, try again" message, not a crash).
+- **Device:** reduced motion; mic denied, missing or blocked in an in-app browser (tap works the same); autoplay blocked (sound only starts from the gate tap); iPhone silent switch; tab hidden (music and canvas pause); rotation and address-bar resizes (no jumps); slow 3G (the gate works before photos load); reload mid-story (starts again at the gate).
+- **Creator:** autosave fails or goes offline (visible "not saved, retrying" state); upload fails (retry per photo); two tabs editing (last write wins); wrong passcode 5 times in 15 minutes (locked out for the rest of the window).
+
+## 6. Out of scope
+
+Accounts or more than one creator, payments, view tracking or read receipts, storing her replies, video, UI translations, email or SMS delivery, editing on the wish page, offline or PWA mode, push notifications, custom domains, and merging edits from two tabs.
+
+## 7. Acceptance checklist
+
+A phase is done when the items it touches pass, proven as described in `CLAUDE.md` ("How we work").
+
+**Story and scroll**
+
+1. `/w/demo` works with no database and no env vars, and shows every scene.
+2. The sky moves through `ink → deep → predawn → rose → peach → morning` with story time, and reverses exactly when scrolling up.
+3. The corner clock shows 11:59 PM before the gate tap, 12:00 AM after it, and 6:40 AM at the bottom. It never jumps when scenes are skipped.
+4. Scroll is locked until the gate tap; after the tap, nothing ever blocks scrolling.
+5. Each scene's section has the height from `docs/DESIGN.md` §5, and no page scrolls sideways at any size.
+6. No text (clock included) is visible between the flame going out and the `rose` stop. Elsewhere all body text is at least 4.5:1.
+
+**Scenes**
+
+7. Gate: tap flips the clock, light spreads from the tap point, music starts, scroll unlocks.
+8. Name in stars: works for `Ananya`, `अनन्या` and a 40-character name. At most 700 stars on phones and 1,600 on desktop. Stars move away from the finger.
+9. Photo line: each print develops at the centre and its bulb lights. Tap opens full screen with caption and date. Scrolling closes it. Works with 1 and 15 photos of mixed shapes.
+10. Lanterns: one per reason; tap opens; scrolling past opens it too; opened lanterns stay in the sky. Skipped when there are no reasons.
+11. Letter: lines ink in with scroll; line breaks kept; Hindi is never split by character. Skipped when empty.
+12. Candle: tap, hold or mic puts the flame out, then one second of darkness, then the page scrolls itself into the sunrise, and any touch takes control back. Scrolling alone does the same.
+13. Garden: one flower per year (24 when the age is hidden or out of 1–60, and no number shown), the final message, the sender per `revealSender`, the WhatsApp reply (pre-filled) and watch again.
+
+**Sound and device**
+
+14. Music starts only from the gate tap, pauses when the tab is hidden, and the mute button is always visible.
+15. The mic is requested only after "blow with mic", is never recorded, and stops when the flame is out.
+16. Reduced motion: no smooth scroll, scrubbing or particles; every scene is a still, complete picture; all content and buttons remain.
+17. Screenshots at 360×800, 390×844, 768×1024 and 1440×900 at 0, 50 and 100% of every scene show nothing empty, cramped, overlapping or cut off.
+18. The browser console has no errors or warnings from our code.
+19. On a mid-range phone profile (4× CPU slowdown): main content visible under 2.5 s, layout shift under 0.1, smooth scrolling.
+
+**Data and security**
+
+20. `/create` without env vars shows a setup message naming the missing variables.
+21. The passcode gate rate-limits attempts; the session cookie is signed, `httpOnly` and `sameSite=lax`.
+22. Every server action and the upload-signing route reject requests without a session, and validate input with zod.
+23. Drafts autosave; publish, unpublish, edit and delete work; delete removes the Cloudinary photos and music.
+24. Uploads are signed for our folder only; photos are shrunk in the browser; HEIC is handled; MP3 over 8 MB is rejected.
+25. With `unlockAt` in the future, the page source contains no name, photo URL, letter or reason (checked by searching the HTML), and the page refreshes itself when the countdown ends.
+26. Wish pages are `noindex, nofollow`; the link preview never shows her photos or text.
+27. No user text is rendered with `dangerouslySetInnerHTML`; no secret reaches the browser bundle.
+28. `git status --short` shows no real names, photos, numbers, letters, keys or `.env` files.
