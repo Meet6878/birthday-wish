@@ -18,7 +18,8 @@ src/
       layout.js               noindex/nofollow, generic title "Something is waiting for you"
       opengraph-image.js      static generated night-sky preview (no wish data)
       demo/page.js            /w/demo (no database, no keys)
-      demo/[variant]/page.js  /w/demo/hindi, /long-name, /one-photo, /fifteen-photos, /empty, /locked
+      demo/[variant]/page.js  /w/demo/hindi, /long-name, /one-photo, /fifteen-photos, /empty, /locked,
+                              /age-hidden, /older, /theme-rose, /theme-jasmine, /no-reply, …
       [slug]/page.js          /w/[slug]
     create/
       layout.js               noindex; shows SetupMessage when env vars are missing
@@ -30,14 +31,20 @@ src/
     auth.js                   login (rate-limited), logout
     wishes.js                 createDraft, saveDraft, publish, unpublish, deleteWish
   components/
-    wish/                     WishPage (server), WishExperience (client root), Sky, StoryClock,
-                              SoundButton, ParticleCanvas, SceneSection, Lightbox
-    scenes/                   Locked, Gate, NameInStars, PhotoLine, Lanterns, Letter, Candle, Garden
-    art/                      shared SVG pieces: Bulb, Peg, Lantern, Lamp, Cake, Flame, Flower, Hills
+    wish/                     WishPage (server), WishExperience and Story (client root), Sky with
+                              StarField (drawn once) and the sun, StoryClock, SoundButton,
+                              ParticleCanvas + particle-engine.js (one canvas, one ticker loop),
+                              Words, auto-sunrise.js (candle tap → garden), test-hook.js,
+                              SceneSection, Lightbox
+    scenes/                   Locked, Gate, NameInStars, PhotoLine, Lanterns, Letter, Candle, Garden;
+                              helpers per scene in gate/ (FlipClock), name/ (useNameStars),
+                              candle/ (useBlowDetector, DawnBridge), garden/ (Field)
+    art/                      shared SVG pieces: Cake (with flame and dawn silhouette), Flower
+                              (marigold, rose, jasmine); Phase 3 adds Bulb, Peg, Lantern, Lamp
     creator/                  CreatorForm, steps/ (Her, Photos, Reasons, Letter, Finish),
                               PhotoUploader, LivePreview, PasscodeForm, SetupMessage
   data/
-    demo-wish.js              made-up demo person, SVG placeholder photos in public/demo/
+    demo-wish.js              made-up demo person, stock photos in public/demo/
     demo-variants.js          test variants derived from the demo (made-up data only)
     default-copy.js           all default text, per relationship
     themes.js                 marigold, rose, jasmine: accent, ink, flower type
@@ -46,8 +53,11 @@ src/
     story.js                  pure: present scenes, section heights, clock and sky mapping
     public-wish.js            pure: buildPublicWish(wish, nowMs), used by the server and the preview
     schema.js                 zod schemas shared by form and server
-    audio.js                  Web Audio music box, uploaded-track player, mic blow detector
-    particles.js              shared canvas loop and particle registries
+    atmosphere.js             pure: stars, sun rim and climb, music level, all by story minute
+    audio.js                  Web Audio music box, uploaded-track player, iPhone silent switch
+                              (the mic blow detector is scenes/candle/useBlowDetector.js)
+    particles.js              pure: name-in-stars planning (sampling, caps, readability, motion)
+    garden.js                 pure: flower layout (rows, depth, bloom order)
     env.js                    server-only: which env vars are missing
     db.js                     server-only: cached Mongoose connection on globalThis
     wishes.js                 server-only: getWishBySlug (cached), creator reads, toPlain
@@ -55,9 +65,10 @@ src/
     cloudinary.js             server-only: sign params, verify assets, destroy
   models/
     Wish.js, LoginAttempt.js
-public/demo/                  SVG placeholder "photos" for the demo
+public/demo/                  free-licence demo photos (JPEG) and CREDITS.md
 scripts/check.mjs             npm run check
-tests/                        Playwright specs (screens, unlock, reduced motion)
+tests/                        Playwright: unit/ (pure lib) and e2e/ (Chromium and WebKit; the
+                              screenshot tours, showcase video and 4x CPU test are Chromium only)
 ```
 
 ## 2. Routes
@@ -137,7 +148,7 @@ tests/                        Playwright specs (screens, unlock, reduced motion)
 3. **Upload** straight to `https://api.cloudinary.com/v1_1/<cloud>/<image|video>/upload` (Cloudinary stores audio as `video`), using XHR for progress.
 4. **Save:** the form stores `{ url, publicId, width, height }`. On save, the server checks the URL host and folder, and verifies new assets with the Admin API (exists, in our folder, format, `bytes` ≤ 10 MB for photos and ≤ 8 MB for MP3).
 5. **Clean up:** photos removed from a wish are destroyed on save. `deleteWish` destroys every photo, the music and the folder.
-6. **Delivery:** `next/image` with `remotePatterns` for `res.cloudinary.com/<cloud>/image/upload/**`. The first two prints use `preload` (the `priority` prop is deprecated in Next 16), the rest are lazy. Cropping uses `object-position` from `focalPoint`. Demo SVGs are served `unoptimized` (automatic for `.svg`).
+6. **Delivery:** `next/image` with `remotePatterns` for `res.cloudinary.com/<cloud>/image/upload/**`. The first two prints use `preload` (the `priority` prop is deprecated in Next 16), the rest are lazy. Cropping uses `object-position` from `focalPoint`. Demo photos are local JPEGs in `public/demo/` and go through the same optimiser; every print sets `sizes` so phones never fetch the 1600 px original.
 
 Exact Cloudinary parameter names (`folder` versus `asset_folder`, size limits) are checked against the current Cloudinary docs in Phase 4.
 

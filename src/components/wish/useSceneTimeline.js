@@ -1,10 +1,15 @@
 "use client";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { sceneScrollLength } from "@/lib/story";
+
+// The sky is 100lvh tall: the largest viewport, address bar hidden.
+const largestViewport = () => document.querySelector(".sky")?.offsetHeight || window.innerHeight;
 
 /**
  * One scrubbed timeline per scene, over exactly the stretch where its stage is
  * stuck (the same active length the clock uses). Skipped entirely in reduced
- * motion, so the markup's default (complete) state is what she sees.
+ * motion, so the markup's default (complete) state is what she sees. The last
+ * scene ends at the true bottom of the page (sceneScrollLength in lib/story).
  * build(tl, { section, stage }) adds tweens; selectors are scoped to scopeRef.
  */
 export function useSceneTimeline(scopeRef, build) {
@@ -13,6 +18,7 @@ export function useSceneTimeline(scopeRef, build) {
       const section = scopeRef.current?.closest("[data-scene]");
       if (!section) return;
       const stage = section.querySelector(".scene-stage");
+      const isLast = !section.nextElementSibling;
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const tl = gsap.timeline({
@@ -20,7 +26,7 @@ export function useSceneTimeline(scopeRef, build) {
           scrollTrigger: {
             trigger: section,
             start: "top top",
-            end: () => `+=${Math.max(1, section.offsetHeight - stage.offsetHeight)}`,
+            end: () => `+=${sceneScrollLength(section.offsetHeight, stage.offsetHeight, largestViewport(), isLast)}`,
             scrub: 0.6,
             invalidateOnRefresh: true,
           },

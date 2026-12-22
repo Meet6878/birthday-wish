@@ -41,7 +41,7 @@
 ## Public repository and privacy
 
 - The repository is public. Never put real names, photos, phone numbers, letters, keys or passwords in any tracked file: code, docs, tests, fixtures or screenshots that might be committed.
-- The demo and every test fixture use made-up people and SVG placeholder art. Real data lives only in MongoDB, Cloudinary and `.env.local`.
+- The demo and every test fixture use made-up people. Demo pictures are free-licence stock photos (Unsplash, Pexels or Picsum) in `public/demo/`, with no recognisable faces, brands, celebrities or readable signs, longest side ≤ 1600 px and about 300 KB or less, each looked at before use and listed in `public/demo/CREDITS.md`. Any later dummy image follows the same rules. Real data lives only in MongoDB, Cloudinary and `.env.local`.
 
 ## Git (Claude commits, the user pushes with GitHub Desktop)
 

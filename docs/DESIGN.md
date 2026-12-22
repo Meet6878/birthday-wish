@@ -136,7 +136,7 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - **0%:** the stars start drifting toward their targets, sampled from her name drawn offscreen.
 - **25%:** most stars are in flight on curved paths, the nearest arriving first, and brightening.
 - **35% (peak):** her name is fully formed in stars. A twinkle passes along it from left to right, and "Happy birthday" inks in below.
-- **50%:** **still beat.** The name holds. Only a soft twinkle, and stars move away from her finger and spring back.
+- **50%:** **still beat.** The name holds. Only a soft twinkle, and stars move away from her finger and spring back. A finger pushes while it touches; a mouse pushes while it moves and lets go after about 0.7 s at rest, so the cursor that clicked "tap anywhere" never leaves a hole in her name.
 - **75%:** the stars loosen and rise outward. "Happy birthday" fades word by word.
 - **100%:** the stars have become part of the sky field. The clock reads 1:00.
 - **Phone:** the name fits 86% of the width; names over about 12 characters wrap at a space onto two lines. **Desktop:** larger name, denser stars. **RM:** her name set in Rozha One over a static star texture, with "Happy birthday" below. Fade only.
@@ -188,7 +188,7 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - **50% (flame out):** the flame snuffs (`ease-burst`), a smoke thread draws upward (DrawSVG), all text and the clock fade out.
 - **50 to 58%:** **darkness.** Nothing moves for about one second of scroll.
 - **75%:** a rose band glows at the horizon and widens; the sky passes `rose` (5:50). The cake sinks into silhouette, the stars thin out.
-- **100%:** `peach` to `morning`; the rim of the sun touches the horizon. The garden begins.
+- **100%:** `peach` to `morning`; the rim of the sun touches the horizon (it comes up over the last ten story minutes). The garden begins.
 - **Tap, hold or blow:** the page scrolls quickly to the flame-out point (the scrub snuffs the flame), waits `dark-hold`, then scrolls slowly over 6 s into the garden. Any touch or wheel during the auto-scroll hands control back to her.
 - **Mic:** asked only after she taps "blow with mic". A sustained loud level for about 300 ms counts as a blow. The mic stops when the flame is out. Nothing is recorded.
 - **Phone:** cake about 40% of the width at the lower third. **RM:** a tap snuffs the flame with a fade; after one second the sky shows the sunrise state and a "see the sunrise" button jumps to the garden.
@@ -201,16 +201,16 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - **50%:** all open. **Still beat.** A few petals drift.
 - **75%:** `finalMessage` inks in word by word; "— {senderName}" if `revealSender = end`.
 - **100%:** buttons: "Reply on WhatsApp" (if a number is set) and "Watch again", which scrolls back to the name scene over about 3.5 s so the sky rewinds to midnight. The clock reads 6:40.
-- **Phone:** about 3 rows of flowers; the message sits over the field. **Desktop:** a wide field, with the message beside the sun. **RM:** all flowers open, message and buttons visible.
+- **Phone:** about 3 rows of flowers; the message sits over the field, and the sun stops low (about 54% down), in the open band above the hills, never behind the words. **Desktop:** a wide field, with the message beside the sun. **RM:** all flowers open, message and buttons visible.
 
 ## 7. Artwork
 
-- Everything is drawn in code as SVG or canvas: string, bulbs, pegs, prints, lanterns, lamp, paper, cake, flame, smoke, hills, sun and flowers. There are no image assets besides the user's photos and the demo's SVG placeholders.
+- Everything is drawn in code as SVG or canvas: string, bulbs, pegs, prints, lanterns, lamp, paper, cake, flame, smoke, hills, sun and flowers. There are no image assets besides the user's photos and the demo's stock photos (`public/demo/`, rules in `.claude/rules/general.md`).
 - Style: flat shapes with soft paper texture (SVG noise at low opacity), warm light as radial gradients that animate by opacity only.
 - **Avoid:** pink and purple gradients, floating heart emoji, glass cards, glowing borders, emoji used as artwork, stock pictures, and the same fade-up entrance on every section. No characters from films or brands.
 
 ## 8. Sound
 
 - The built-in track is an original music-box loop in Web Audio: about 16 bars, pentatonic, bell-like sine partials with a fast attack and long decay, and a soft low drone. It fades in from the gate tap and pauses when the tab is hidden.
-- A short soft "flick" plays on the gate flip; the candle snuff is silence (the music dips 6 dB through the darkness, then swells back with the sunrise).
-- The mute button is always visible, `aria-pressed`, at least 44 px.
+- A short soft "flick" plays on the gate flip; the candle snuff is silence (the music dips to about −18 dB, close to silence, through the darkness, then swells back with the sunrise). Changed in Phase 2 from 6 dB, which did not read as quiet.
+- The mute button is always visible, `aria-pressed`, at least 44 px. Only a wish with no music at all (`music: none`) hides it, because then nothing plays.

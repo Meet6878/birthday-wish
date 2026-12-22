@@ -1,4 +1,5 @@
 import { Rozha_One, Mukta, Kalam } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 // Latin + Devanagari so English and Hindi names both render well (docs/DESIGN.md §2).
@@ -14,7 +15,7 @@ const mukta = Mukta({
   variable: "--font-mukta",
   display: "swap",
 });
-// Only the letter and captions use Kalam, far below the first screen: no preload.
+// Kalam (handwriting) is not needed for the first paint: no preload.
 const kalam = Kalam({
   weight: "400",
   subsets: ["latin", "devanagari"],
@@ -38,7 +39,15 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${rozha.variable} ${mukta.variable} ${kalam.variable} antialiased`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* A reload always starts a wish at the gate. Safari resets this flag on
+            reload and restores the old position before React runs, so it is set
+            here, before the page has loaded. Wish pages only. */}
+        <Script id="wish-scroll-restoration" strategy="beforeInteractive">
+          {`if(location.pathname.indexOf("/w/")===0&&"scrollRestoration"in history)history.scrollRestoration="manual"`}
+        </Script>
+      </body>
     </html>
   );
 }

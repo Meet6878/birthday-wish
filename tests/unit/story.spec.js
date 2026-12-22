@@ -11,6 +11,7 @@ import {
   metricsFromRects,
   minuteAt,
   positionAt,
+  sceneScrollLength,
   scrollForPosition,
   skyAt,
   skyLayers,
@@ -210,6 +211,22 @@ test.describe("scroll ↔ story time", () => {
     const maxScroll = rects.at(-1).top + rects.at(-1).height - lvh;
     expect(minuteAt(maxScroll, metrics)).toBeCloseTo(MINUTE.end, 6);
     expect(metrics.at(-1).activeLength).toBe(rects.at(-1).height - lvh);
+  });
+
+  test("the last scene's timeline ends at the true bottom, like the clock", () => {
+    const { scenes } = story("default");
+    for (const lvh of [STAGE, STAGE + 80, STAGE + 160]) {
+      const rects = rectsFor(scenes, STAGE, false);
+      const metrics = metricsFromRects(rects, scenes, STAGE, false, lvh);
+      const last = rects.at(-1);
+      const length = sceneScrollLength(last.height, STAGE, lvh, true);
+      // The timeline and the clock finish at the same scroll position...
+      expect(length).toBeCloseTo(metrics.at(-1).activeLength, 6);
+      // ...which is reachable with the address bar shown or hidden.
+      expect(last.top + length).toBeLessThanOrEqual(last.top + last.height - lvh + 1e-6);
+    }
+    // Other scenes keep their full sticky length.
+    expect(sceneScrollLength(3500, 844, 924, false)).toBe(3500 - 844);
   });
 
   test("a position survives a change of screen size (rotation)", () => {

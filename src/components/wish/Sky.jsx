@@ -1,12 +1,16 @@
 "use client";
 // The one sky behind the whole story. Six solid layers (one per colour stop)
 // blend by opacity for the top colour; the same stack under a bottom mask gives
-// the horizon; a faint glow lightens the night horizon. Opacity only, so the
-// compositor does the work. The server HTML is already the 11:59 night.
+// the horizon; a faint glow lightens the night horizon. On top: the background
+// star field (drawn once, faded by opacity) and the sun (moved by transform).
+// Opacity and transform only, so the compositor does the work. The server HTML
+// is already the 11:59 night.
 
 import { forwardRef, memo } from "react";
 import { SKY_LAYERS, skyLayers } from "@/lib/story";
+import { starsAt, sunAt, sunRimAt, sunWarmthAt } from "@/lib/atmosphere";
 import { hexToRgb, rgbToHex } from "@/lib/color";
+import StarField from "@/components/wish/StarField";
 
 function Layers({ name }) {
   return (
@@ -26,18 +30,34 @@ const Sky = forwardRef(function Sky(_props, ref) {
       <div className="sky-horizon" data-sky="horizon-band" style={{ opacity: 0 }}>
         <Layers name="horizon" />
       </div>
+      <StarField />
+      <div className="sky-sun" data-sky="sun" style={{ opacity: 0 }}>
+        <div className="sky-sun-halo" />
+        <div className="sky-sun-disc" />
+        <div className="sky-sun-warm" data-sky="sun-warm" />
+      </div>
     </div>
   );
 });
 
 export default memo(Sky);
 
-/** Returns paint(minute), which writes only the opacities that changed. */
+// The sun's centre at 6:40, as a share of the sky's height. On a wide screen the
+// garden's words sit on the left and the sun can climb high on the right. On a
+// portrait screen the words fill the top, so the sun stays low, in the open
+// band above the hills (still true to 6:40: it has only just come up).
+const SUN_HIGH = 0.26;
+const SUN_HIGH_PORTRAIT = 0.54;
+
+/** Returns paint(minute), which writes only the values that changed. */
 export function createSkyPainter(skyEl) {
   const top = [...skyEl.querySelectorAll('[data-sky="top"] > .sky-layer')];
   const horizon = [...skyEl.querySelectorAll('[data-sky="horizon"] > .sky-layer')];
   const glow = skyEl.querySelector('[data-sky="glow"]');
   const band = skyEl.querySelector('[data-sky="horizon-band"]');
+  const stars = skyEl.querySelector('[data-sky="stars"]');
+  const sun = skyEl.querySelector('[data-sky="sun"]');
+  const warm = skyEl.querySelector('[data-sky="sun-warm"]');
   const last = new Map();
   const set = (node, value) => {
     const v = Math.round(value * 1000) / 1000;
@@ -45,12 +65,30 @@ export function createSkyPainter(skyEl) {
     node.style.opacity = String(v);
     last.set(node, v);
   };
+  let lastSun = "";
   return (minute) => {
+    const up = minute > 350;
+    // Read sizes before any write, so painting never forces a layout.
+    const h = up ? skyEl.clientHeight : 0;
+    const w = up ? skyEl.clientWidth : 0;
+    const r = up ? sun.offsetHeight / 2 : 0;
     const s = skyLayers(minute);
     s.top.forEach((o, i) => set(top[i], o));
     set(glow, s.glow);
     set(band, s.horizonOn ? 1 : 0);
     if (s.horizonOn) s.horizon.forEach((o, i) => set(horizon[i], o));
+    set(stars, starsAt(minute));
+    set(sun, up ? Math.min(1, (minute - 350) / 10) : 0);
+    if (!up) return;
+    // Out of sight (centre one radius below the bottom), then its rim on the
+    // horizon (a quarter of the disc showing) at 6:10, then the climb.
+    const high = h > w * 1.15 ? SUN_HIGH_PORTRAIT : SUN_HIGH;
+    const hidden = h + r;
+    const rim = h + r * 0.45;
+    const y = hidden - (hidden - rim) * sunRimAt(minute) - (rim - h * high) * sunAt(minute);
+    const transform = `translate3d(-50%, ${(y - r).toFixed(1)}px, 0)`;
+    if (transform !== lastSun) sun.style.transform = lastSun = transform;
+    set(warm, sunWarmthAt(minute));
   };
 }
 

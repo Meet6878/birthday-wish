@@ -152,7 +152,7 @@ Nothing personal may be hard-coded. Everything below comes from MongoDB and is e
 - `/create` : the creator form behind one passcode (`CREATOR_PASSCODE`). Steps: Her, Photos, Reasons, Letter, Finish. Saves a draft as he types. Has a phone-sized live preview, and at the end a copy-link button and a share-to-WhatsApp button
 - `/create/[id]` : edit, unpublish or delete. Delete also removes the photos from Cloudinary
 - `/w/[slug]` : the wish itself
-- `/w/demo` : a full demo from `src/data/demo-wish.js`. It must work with **no database and no keys**, so I can see the animations right away. Draw simple placeholder pictures as SVG for its photos
+- `/w/demo` : a full demo from `src/data/demo-wish.js`. It must work with **no database and no keys**, so I can see the animations right away. Draw simple placeholder pictures as SVG for its photos *(changed in Phase 2 at the user's request: free-licence stock photos, see `public/demo/CREDITS.md`)*
 
 If environment variables are missing, `/create` shows a friendly setup message that names them instead of crashing.
 

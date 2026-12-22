@@ -64,7 +64,7 @@ test.describe("reduced motion", () => {
     // Complete picture: every progress bar full, nothing faded, nothing clipped.
     const progress = await page.$$eval("[data-progress]", (bars) => bars.map((b) => getComputedStyle(b).transform));
     expect(progress.every((t) => t === "none")).toBe(true);
-    const faded = await page.$$eval("[data-reason], [data-paper], [data-flower], [data-ending], [data-name]", (els) =>
+    const faded = await page.$$eval("[data-reason], [data-paper], [data-flower], [data-bloom], [data-petals], [data-word], [data-ending], [data-name]", (els) =>
       els.filter((el) => getComputedStyle(el).opacity !== "1" || getComputedStyle(el).transform !== "none").length,
     );
     expect(faded).toBe(0);
@@ -103,7 +103,7 @@ test.describe("locked", () => {
     const response = await request.get("/w/demo/locked");
     expect(response.ok()).toBe(true);
     const html = await response.text();
-    for (const secret of ["Ananya", "Anu", "Kabir", "auto driver", "street dog", "/demo/", "sea-dusk", "Cutting chai"]) {
+    for (const secret of ["Ananya", "Anu", "Kabir", "auto driver", "street dog", "/demo/", "sparkler.jpg", "burned your sleeve", "Diwali from the rooftop", "wa.me"]) {
       expect(html, `locked HTML contains "${secret}"`).not.toContain(secret);
     }
     expect(html).toContain("Something is waiting for you");

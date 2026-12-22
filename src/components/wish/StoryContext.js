@@ -1,7 +1,10 @@
 "use client";
 import { createContext, useContext } from "react";
 
-/** { gateOpen, openGate(), scrollToScene(id, options) } shared with every scene. */
+/**
+ * Shared with every scene: { gateOpen, openGate(), scrollToScene(id, options),
+ * autoSunrise(), sound, particles, registerProbe(name, read) }.
+ */
 export const StoryContext = createContext(null);
 
 export function useStory() {

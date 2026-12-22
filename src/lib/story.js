@@ -245,3 +245,15 @@ export function scrollForPosition(pos, metrics) {
   if (!m) return 0;
   return m.top + pos.local * m.activeLength + pos.handoff * m.handoffLength;
 }
+
+/**
+ * Scroll length of a scene's timeline, matching the clock's metrics above.
+ * The last scene ends where scrolling really ends with the largest viewport
+ * (height − lvh), so on a phone everything has finished, and the clock reads
+ * 6:40, at the true bottom of the page with the address bar shown or hidden.
+ */
+export function sceneScrollLength(sectionHeight, stageHeight, largestViewport, isLast) {
+  const active = Math.max(1, sectionHeight - stageHeight);
+  if (!isLast) return active;
+  return Math.max(1, Math.min(active, sectionHeight - Math.max(stageHeight, largestViewport)));
+}

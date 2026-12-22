@@ -1,0 +1,479 @@
+/* Scene styles that Tailwind classes cannot express well: the sky's stars and
+   sun, the particle canvas, the gate's flip clock, the candle and the garden.
+   Animated properties are transform, opacity and clip-path only. */
+
+@layer components {
+  /* ---------- Sky: stars and sun ---------- */
+  .sky-stars {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .sky-sun {
+    position: absolute;
+    top: 0;
+    left: 74%;
+    width: clamp(84px, 21vw, 190px);
+    aspect-ratio: 1;
+    will-change: transform;
+  }
+  @media (min-width: 768px) {
+    .sky-sun {
+      left: 70%;
+    }
+  }
+  .sky-sun > * {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .sky-sun-halo {
+    inset: -110%;
+    background: radial-gradient(circle, rgb(255 226 170 / 0.55) 0%, rgb(255 214 150 / 0.22) 30%, rgb(255 205 140 / 0) 68%);
+  }
+  .sky-sun-disc {
+    inset: 0;
+    background: radial-gradient(circle at 45% 40%, #fffaf0 0%, #fff1d2 48%, #ffe2a8 80%, #f9cf8c 100%);
+    box-shadow: 0 0 0 1px rgb(255 240 210 / 0.4);
+  }
+  .sky-sun-warm {
+    inset: 0;
+    background: radial-gradient(circle at 50% 35%, #ffd08a 0%, #f59c5c 70%, #e8834a 100%);
+  }
+
+  /* ---------- The one particle canvas ---------- */
+  .particles {
+    position: fixed;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 100lvh;
+    z-index: 5;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .particles {
+      display: none;
+    }
+  }
+
+  /* ---------- Corner clock pill ---------- */
+  .clock-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+
+  /* ---------- Gate: flip clock, light, hints ---------- */
+  .flip-clock {
+    display: flex;
+    align-items: center;
+    gap: 0.05em;
+    font-family: var(--font-display);
+    font-size: var(--text-clock);
+    line-height: 1;
+  }
+  .flip-card {
+    position: relative;
+    display: grid;
+    perspective: 3em;
+  }
+  .flip-card > * {
+    grid-area: 1 / 1;
+  }
+  .flip-sizer,
+  .flip-half {
+    padding: 0.13em 0.1em 0.03em;
+    letter-spacing: 0.02em;
+  }
+  .flip-sizer {
+    visibility: hidden;
+  }
+  .flip-back {
+    border-radius: 0.1em;
+    background: #121a33;
+    box-shadow:
+      0 0.05em 0.12em rgb(3 6 18 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+  .flip-half {
+    border-radius: 0.1em;
+    color: var(--color-text-light);
+    backface-visibility: hidden;
+    transform-origin: 50% 50%;
+  }
+  .flip-top {
+    clip-path: inset(0 0 50% 0);
+    background: linear-gradient(to bottom, #1f2a4b, #18213f);
+  }
+  .flip-bottom {
+    clip-path: inset(50% 0 0 0);
+    background: linear-gradient(to bottom, #131a34, #0f162c);
+  }
+  .flip-card::after {
+    /* the hinge */
+    content: "";
+    position: absolute;
+    inset: calc(50% - 0.5px) 0 auto;
+    height: 1px;
+    background: rgb(4 7 18 / 0.85);
+    pointer-events: none;
+  }
+  [data-flap="bottom"] {
+    transform: rotateX(90deg);
+  }
+  [data-gate="open"] [data-flap="top"] {
+    transform: rotateX(-90deg);
+  }
+  [data-gate="open"] [data-flap="bottom"] {
+    transform: rotateX(0deg);
+  }
+  .flip-colon {
+    padding-bottom: 0.08em;
+    opacity: 0.9;
+    animation: colon-blink 1s steps(1, end) infinite;
+  }
+  @keyframes colon-blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  .gate-light {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at var(--lx, 50%) var(--ly, 50%),
+      rgb(246 169 59 / 0.34) 0%,
+      rgb(246 169 59 / 0.14) 26%,
+      rgb(246 169 59 / 0.05) 52%,
+      rgb(246 169 59 / 0) 78%
+    );
+  }
+  .breathe {
+    animation: breathe 3.2s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.95;
+    }
+  }
+  .gate-cue {
+    animation: cue-in 0.9s var(--ease-ink) 1.1s both;
+  }
+  @keyframes cue-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  .scroll-cue {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 2.75rem;
+    overflow: hidden;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .scroll-cue > span {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 40%;
+    background: currentColor;
+    animation: cue-fall 1.9s var(--ease-ink) infinite;
+  }
+  @keyframes cue-fall {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(260%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flip-colon,
+    .breathe,
+    .gate-cue,
+    .scroll-cue > span {
+      animation: none;
+    }
+  }
+}
+
+@layer components {
+  /* ---------- Name in stars ---------- */
+  /* Once the stars are drawn, the heading keeps its place for screen readers
+     but shows nothing: the stars are the name. */
+  .name-title[data-stars="ready"] {
+    color: transparent;
+    overflow: visible;
+  }
+}
+
+@layer components {
+  /* ---------- Candle ---------- */
+  .candle-vignette,
+  .candle-darkness {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100lvh;
+    pointer-events: none;
+  }
+  .candle-vignette {
+    opacity: 0.3;
+    background: radial-gradient(ellipse 85% 70% at 50% 74%, rgb(3 5 12 / 0) 28%, rgb(3 5 12 / 0.92) 100%);
+  }
+  .candle-darkness {
+    z-index: 4;
+    opacity: 0;
+    background: #03050c;
+  }
+  .cake-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: max(9svh, 3.5rem);
+    z-index: 2;
+    width: clamp(150px, 42vw, 290px);
+    translate: -50% 0;
+  }
+  .flame-glow {
+    position: absolute;
+    left: 50%;
+    top: 20%;
+    width: 330%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    pointer-events: none;
+    background: radial-gradient(circle, rgb(246 169 59 / 0.36) 0%, rgb(246 169 59 / 0.13) 26%, rgb(246 169 59 / 0.04) 48%, rgb(246 169 59 / 0) 64%);
+  }
+  .flame-button {
+    position: absolute;
+    left: 50%;
+    top: 4%;
+    z-index: 3;
+    width: max(44px, 30%);
+    height: 58%;
+    translate: -50% 0;
+    border-radius: 999px;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .flame-button:focus-visible {
+    outline: 2px solid var(--color-glow);
+    outline-offset: 4px;
+  }
+  .candle[data-flame="out"] .flame-button {
+    pointer-events: none;
+  }
+  .flame-flicker {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: flicker 2.6s ease-in-out infinite;
+  }
+  @keyframes flicker {
+    0%,
+    100% {
+      transform: scale(1, 1) skewX(0deg);
+    }
+    25% {
+      transform: scale(0.97, 1.05) skewX(-2deg);
+    }
+    55% {
+      transform: scale(1.02, 0.96) skewX(1.5deg);
+    }
+    80% {
+      transform: scale(0.98, 1.03) skewX(-1deg);
+    }
+  }
+  .mic-button {
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .mic-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .mic-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+  }
+  .mic-button[aria-pressed="true"] .mic-dot {
+    background: var(--color-glow);
+    opacity: 1;
+    animation: breathe 1.1s ease-in-out infinite;
+  }
+  /* Reduced motion: a tap fades the flame; a small sunrise follows a second later. */
+  .candle [data-flame-scroll],
+  .candle .flame-glow {
+    transition: opacity 0.6s var(--ease-ink);
+  }
+  .candle[data-flame="out"] [data-flame-scroll],
+  .candle[data-flame="out"] .flame-glow {
+    opacity: 0;
+  }
+  .quiet-dawn {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flame-flicker {
+      animation: none;
+    }
+    .candle {
+      min-height: 100svh;
+    }
+    .cake-wrap {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      margin: 0 auto 3rem;
+      translate: none;
+    }
+    .candle[data-quiet="sunrise"] .quiet-dawn {
+      position: absolute;
+      inset: auto 0 0;
+      z-index: 3;
+      display: flex;
+      height: 45%;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 2.5rem;
+      color: var(--color-text-dark);
+      background: linear-gradient(to top, #fbe9c9, #f3b98d 45%, rgb(201 138 143 / 0));
+      animation: cue-in 1.2s var(--ease-ink) both;
+    }
+  }
+
+  .dawn-line {
+    width: min(80%, 44rem);
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(to right, rgb(246 169 59 / 0), var(--color-glow), rgb(246 169 59 / 0));
+  }
+
+  /* ---------- Buttons on the morning sky: an ink stamp, not a glow ---------- */
+  .ink-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1.25rem;
+    border: 2px solid var(--color-text-dark);
+    border-radius: 999px;
+    color: var(--color-text-dark);
+    font-weight: 500;
+    cursor: pointer;
+    background: rgb(251 233 201 / 0.55);
+  }
+  .ink-button-accent {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .ink-button:focus-visible {
+    outline: 2px solid var(--color-text-dark);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Garden ---------- */
+  .garden-field {
+    position: absolute;
+    inset: auto 0 0;
+    height: 44svh;
+    --flower: clamp(52px, 13.5vw, 84px);
+  }
+  @media (min-width: 768px) {
+    .garden-field {
+      height: 42svh;
+      --flower: clamp(80px, 6vw + 40px, 150px);
+    }
+  }
+  .garden-hill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .garden-flower {
+    position: absolute;
+    width: calc(var(--flower) * var(--s, 1));
+    translate: -50% -100%;
+    transform-origin: 50% 100%;
+  }
+  .paper-noise {
+    position: absolute;
+    inset: 0;
+    opacity: 0.22;
+    /* only over the hills, never the sky above them */
+    mask-image: linear-gradient(to bottom, transparent 16%, #000 40%);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .drift-petal {
+    position: absolute;
+    width: 0.7rem;
+    height: 0.45rem;
+    border-radius: 60% 40% 60% 40%;
+    opacity: 0;
+  }
+  .drift-marigold {
+    background: #ec8c27;
+  }
+  .drift-rose {
+    background: #b23a4e;
+  }
+  .drift-jasmine {
+    background: #fff8ee;
+  }
+  .garden-words {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: flex;
+    height: 56svh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    padding: max(4.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 1rem max(1.25rem, env(safe-area-inset-left));
+    text-align: center;
+  }
+  @media (min-width: 768px) {
+    .garden-words {
+      align-items: flex-start;
+      height: 58svh;
+      padding-left: max(8vw, 2rem);
+      padding-right: 40vw;
+      text-align: left;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .garden {
+      display: flex;
+      min-height: 100svh;
+      flex-direction: column;
+    }
+    .garden-words {
+      position: relative;
+      height: auto;
+      min-height: 56svh;
+    }
+    .garden-field {
+      position: relative;
+      flex: none;
+      margin-top: auto;
+    }
+  }
+}

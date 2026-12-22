@@ -116,7 +116,7 @@ A phase is done when the items it touches pass, proven as described in `CLAUDE.m
 **Scenes**
 
 7. Gate: tap flips the clock, light spreads from the tap point, music starts, scroll unlocks.
-8. Name in stars: works for `Ananya`, `अनन्या` and a 40-character name. At most 700 stars on phones and 1,600 on desktop. Stars move away from the finger.
+8. Name in stars: works for `Ananya`, `अनन्या` and a 40-character name. At most 700 stars on phones and 1,600 on desktop (long names may raise the cap, following `docs/DESIGN.md` §6, scene 2). Stars move away from the finger.
 9. Photo line: each print develops at the centre and its bulb lights. Tap opens full screen with caption and date. Scrolling closes it. Works with 1 and 15 photos of mixed shapes.
 10. Lanterns: one per reason; tap opens; scrolling past opens it too; opened lanterns stay in the sky. Skipped when there are no reasons.
 11. Letter: lines ink in with scroll; line breaks kept; Hindi is never split by character. Skipped when empty.

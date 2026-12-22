@@ -1,8 +1,9 @@
-// The demo wish: a made-up person, SVG placeholder art. Works with no database
-// and no keys. Never put real people, photos or numbers here (public repo).
+// The demo wish: a made-up person with free-licence stock photos (no faces,
+// brands or readable signs; sources in public/demo/CREDITS.md). Works with no
+// database and no keys. Never put real people, photos or numbers here (public repo).
 
 const photo = (file, width, height, caption, date, focalPoint = { x: 0.5, y: 0.5 }) => ({
-  url: `/demo/${file}.svg`,
+  url: `/demo/${file}.jpg`,
   publicId: `demo/${file}`,
   width,
   height,
@@ -11,15 +12,35 @@ const photo = (file, width, height, caption, date, focalPoint = { x: 0.5, y: 0.5
   focalPoint,
 });
 
+// All 15 demo photos in story order (tall, wide, square and one panorama).
+export const DEMO_LIBRARY = {
+  sparkler: photo("sparkler", 1600, 1066, "Your sparkler, two seconds before it burned your sleeve", "2025-12-31", { x: 0.62, y: 0.45 }),
+  latte: photo("latte", 1300, 1300, "The café where they know your order", "2026-01-18", { x: 0.42, y: 0.5 }),
+  openBook: photo("open-book", 1600, 800, "The book you made me read. I finished it.", "2026-02-07", { x: 0.5, y: 0.55 }),
+  tulips: photo("tulips", 1066, 1600, "First tulips of the season", "2026-03-12", { x: 0.4, y: 0.45 }),
+  benchSunset: photo("bench-sunset", 1600, 1060, "Two seats, one long sunset", "2026-04-05", { x: 0.56, y: 0.6 }),
+  stringLights: photo("string-lights", 768, 1024, "That lane with the lights, walking home slow", "2026-04-27", { x: 0.5, y: 0.45 }),
+  emptyBeach: photo("empty-beach", 1600, 1200, "The beach, before everyone else woke up", "2026-05-16", { x: 0.4, y: 0.5 }),
+  warmHands: photo("warm-hands", 1600, 1600, "Monsoon, sweaters, too much coffee", "2026-07-09"),
+  postcards: photo("postcards", 1600, 1068, "Every postcard you kept", "2026-07-30", { x: 0.5, y: 0.4 }),
+  goldenField: photo("golden-field", 1067, 1600, "Running ahead, as always", "2026-08-15", { x: 0.45, y: 0.4 }),
+  orangeTulips: photo("orange-tulips", 1392, 1392, "Orange, because you said so", "2026-09-02", { x: 0.5, y: 0.7 }),
+  sundayTea: photo("sunday-tea", 1600, 1066, "Sunday, tea, no plans", "2026-09-21", { x: 0.6, y: 0.45 }),
+  lifeguardTower: photo("lifeguard-tower", 1600, 900, "Our evening at the sea", "2026-10-11", { x: 0.35, y: 0.55 }),
+  dandelion: photo("dandelion", 1113, 1391, "You made a wish on this one too", "2026-11-03", { x: 0.5, y: 0.4 }),
+  fireworks: photo("fireworks", 1280, 1280, "Diwali from the rooftop", "2026-11-08", { x: 0.5, y: 0.35 }),
+};
+
+// The default demo shows eight of them.
 export const DEMO_PHOTOS = [
-  photo("sea-dusk", 1200, 800, "The evening we missed the last ferry", "2025-11-14"),
-  photo("hill-road", 800, 1200, "That road with forty bends", "2025-08-02"),
-  photo("chai", 1000, 1000, "Cutting chai, extra ginger", "2025-07-19"),
-  photo("rooftop", 1600, 900, "Rooftop, power cut, whole city glowing", "2025-10-24"),
-  photo("kite", 900, 1200, "Your kite. Still up there somewhere.", "2026-01-14"),
-  photo("first-rain", 1200, 900, "First rain of the year", "2025-06-11"),
-  photo("bicycle", 1000, 1000, "The cycle you refused to return", "2026-03-08"),
-  photo("tent", 800, 1100, "Counting satellites, not stars", "2026-04-26"),
+  DEMO_LIBRARY.sparkler,
+  DEMO_LIBRARY.latte,
+  DEMO_LIBRARY.tulips,
+  DEMO_LIBRARY.benchSunset,
+  DEMO_LIBRARY.stringLights,
+  DEMO_LIBRARY.goldenField,
+  DEMO_LIBRARY.sundayTea,
+  DEMO_LIBRARY.fireworks,
 ];
 
 export const DEMO_WISH = {
@@ -54,7 +75,7 @@ export const DEMO_WISH = {
   ].join("\n"),
   finalMessage: "Here's to a year as bright as this morning.",
   music: { kind: "builtin" },
-  replyWhatsApp: "",
+  replyWhatsApp: "+00 00000 00000", // obviously fake: shows the reply button, reaches no one
   unlockAt: null,
   unlockTimeZone: "Asia/Kolkata",
   theme: "marigold",

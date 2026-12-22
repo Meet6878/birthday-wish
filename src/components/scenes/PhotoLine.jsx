@@ -41,6 +41,7 @@ export default function PhotoLine({ scene, wish }) {
                     alt={photo.caption || `Photo ${i + 1}`}
                     width={photo.width}
                     height={photo.height}
+                    sizes="(max-width: 640px) 78vw, 36rem"
                     loading={i < 2 ? "eager" : "lazy"}
                     className="h-[34svh] w-auto max-w-[78vw] rounded-sm bg-paper object-cover p-2 motion-reduce:h-auto motion-reduce:max-h-[60svh] motion-reduce:max-w-[86vw]"
                     style={{ objectPosition: `${photo.focalPoint.x * 100}% ${photo.focalPoint.y * 100}%` }}

@@ -1,25 +1,24 @@
 "use client";
 // The story root: Lenis on GSAP's ticker, one ScrollTrigger that turns scroll
-// into story time (sky, clock, text colour), the gate lock, and keeping her in
-// the same scene across rotation and resize. Scenes render as children.
+// into story time (sky, clock, text colour, music level), the gate lock, the
+// candle's auto-sunrise, and keeping her in the same scene across rotation and
+// resize. Owns the one sound engine and the one particle canvas. Scenes render
+// as children and reach these through StoryContext.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import {
-  buildStory,
-  formatClock,
-  metricsFromRects,
-  minuteAt,
-  positionAt,
-  scrollForPosition,
-  skyAt,
-  textModeAt,
-} from "@/lib/story";
+import { buildStory, formatClock, metricsFromRects, minuteAt, positionAt, scrollForPosition, textModeAt } from "@/lib/story";
+import { musicLevelAt } from "@/lib/atmosphere";
+import { createSound } from "@/lib/audio";
 import { THEMES } from "@/data/themes";
-import Sky, { createSkyPainter, readSkyTop } from "@/components/wish/Sky";
+import Sky, { createSkyPainter } from "@/components/wish/Sky";
 import StoryClock from "@/components/wish/StoryClock";
 import SoundButton from "@/components/wish/SoundButton";
+import ParticleCanvas from "@/components/wish/ParticleCanvas";
+import { createParticleEngine } from "@/components/wish/particle-engine";
+import { runAutoSunrise } from "@/components/wish/auto-sunrise";
+import { installTestHook } from "@/components/wish/test-hook";
 import { StoryContext } from "@/components/wish/StoryContext";
 import { REDUCED_MOTION } from "@/components/wish/useReducedMotion";
 import Gate from "@/components/scenes/Gate";
@@ -31,6 +30,7 @@ import Candle from "@/components/scenes/Candle";
 import Garden from "@/components/scenes/Garden";
 
 const SCENES = { gate: Gate, name: NameInStars, photos: PhotoLine, lanterns: Lanterns, letter: Letter, candle: Candle, garden: Garden };
+const FLAME_OUT_LOCAL = 0.52; // just past the snuff (0.5), inside the dark hold
 const easeHeavy = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const prefersReduced = () => window.matchMedia(REDUCED_MOTION).matches;
 
@@ -39,13 +39,28 @@ export default function Story({ wish }) {
   const rootRef = useRef(null);
   const skyRef = useRef(null);
   const clockRef = useRef(null);
-  const live = useRef({ gateOpen: false, metrics: [], minute: 0, paint: null });
+  const live = useRef({ gateOpen: false, metrics: [], minute: 0, paint: null, probes: new Map() });
   const story = useMemo(() => buildStory(wish), [wish]);
+  const sound = useMemo(() => createSound(wish.music), [wish.music]);
+  const particles = useMemo(() => createParticleEngine(), []);
   const [gateOpen, setGateOpen] = useState(false);
+  const [muted, setMuted] = useState(false);
 
   useEffect(() => {
     live.current.lenis = lenis;
   }, [lenis]);
+
+  useEffect(() => {
+    const state = live.current;
+    state.sound = sound;
+    state.particles = particles;
+    return () => {
+      state.autoCancel?.();
+      sound.dispose();
+    };
+  }, [sound, particles]);
+
+  useEffect(() => sound.setMuted(muted), [sound, muted]);
 
   // A reload always starts at the gate: no browser scroll restoration (stored on
   // the history entry), and back to the top before the first paint.
@@ -100,10 +115,13 @@ export default function Story({ wish }) {
       const paint = () => {
         const y = window.scrollY;
         const { metrics } = live.current;
-        if (!frozen) pos = positionAt(y, metrics);
+        // Safari scrolls (clamping to the new page height) before it sends
+        // resize: a changed viewport never overwrites her position.
+        if (!frozen && !bigResize()) pos = positionAt(y, metrics);
         const minute = minuteAt(y, metrics);
         live.current.minute = minute;
         paintSky(minute);
+        live.current.sound?.setLevel(musicLevelAt(minute));
         const text = textModeAt(minute);
         if (text !== lastText) root.dataset.text = lastText = text;
         const clock = formatClock(minute, !live.current.gateOpen);
@@ -116,11 +134,14 @@ export default function Story({ wish }) {
       // own rule: touch-only devices ignore small height-only changes (address bar).
       let baseW = window.innerWidth;
       let baseH = window.innerHeight;
-      const onResize = () => {
+      const bigResize = () => {
         const w = window.innerWidth;
         const h = window.innerHeight;
-        const ignoring = ScrollTrigger.isTouch === 1;
-        if (ignoring && w === baseW && Math.abs(h - baseH) <= h * 0.25) return;
+        if (ScrollTrigger.isTouch === 1 && w === baseW && Math.abs(h - baseH) <= h * 0.25) return false;
+        return w !== baseW || h !== baseH;
+      };
+      const onResize = () => {
+        if (!bigResize()) return;
         frozen = true;
         clearTimeout(unfreezeTimer);
         unfreezeTimer = setTimeout(() => (frozen = false), 2000);
@@ -154,35 +175,13 @@ export default function Story({ wish }) {
       ScrollTrigger.addEventListener("refresh", onRefresh);
       document.fonts?.ready.then(() => ScrollTrigger.refresh());
       root.dataset.ready = "true";
-
-      // Read-only test hook: what the page already shows, nothing more.
-      window.__midnight = {
-        snapshot() {
-          const { metrics } = live.current;
-          const y = window.scrollY;
-          const minute = minuteAt(y, metrics);
-          const at = positionAt(y, metrics);
-          return {
-            y,
-            minute,
-            scene: at.id,
-            local: at.local,
-            handoff: at.handoff,
-            clock: clockRef.current.textContent,
-            text: root.dataset.text,
-            gate: root.dataset.gate,
-            skyTop: readSkyTop(skyRef.current),
-            expectedSky: skyAt(minute),
-            refreshes,
-          };
-        },
-        yFor(id, local = 0) {
-          const { metrics } = live.current;
-          const index = metrics.findIndex((m) => m.id === id);
-          return index < 0 ? null : Math.round(scrollForPosition({ index, local, handoff: 0 }, metrics));
-        },
-        metrics: () => live.current.metrics.map(({ keys, ...m }) => m),
-      };
+      const removeHook = installTestHook({
+        live,
+        root,
+        clockEl: clockRef.current,
+        skyEl: skyRef.current,
+        refreshes: () => refreshes,
+      });
 
       return () => {
         window.removeEventListener("resize", onResize);
@@ -190,33 +189,67 @@ export default function Story({ wish }) {
         ScrollTrigger.removeEventListener("refresh", onRefresh);
         clearTimeout(unfreezeTimer);
         delete root.dataset.ready;
-        delete window.__midnight;
+        removeHook();
       };
     },
     { scope: rootRef, dependencies: [story] },
   );
 
+  // Called synchronously from the gate tap: the only place sound may start.
   const openGate = useCallback(() => {
-    if (live.current.gateOpen) return;
+    if (live.current.gateOpen) return false;
     live.current.gateOpen = true;
+    sound.start();
+    sound.flick();
     setGateOpen(true);
     live.current.paint?.();
-  }, []);
+    return true;
+  }, [sound]);
 
   const scrollToScene = useCallback((id, { duration = 3.5 } = {}) => {
     const target = live.current.metrics.find((m) => m.id === id);
     if (!target) return;
     const l = live.current.lenis;
-    if (l && !prefersReduced()) l.scrollTo(target.sectionTop, { duration, easing: easeHeavy });
+    if (l && !prefersReduced()) l.scrollTo(target.sectionTop, { duration, easing: easeHeavy, force: true });
     else window.scrollTo(0, target.sectionTop);
   }, []);
 
-  const context = useMemo(() => ({ gateOpen, openGate, scrollToScene }), [gateOpen, openGate, scrollToScene]);
+  // Tap, hold or blow on the candle. Returns false when there is nothing to do.
+  const autoSunrise = useCallback(() => {
+    const state = live.current;
+    const { metrics, lenis: l } = state;
+    const index = metrics.findIndex((m) => m.id === "candle");
+    const garden = metrics.find((m) => m.id === "garden");
+    if (!l || prefersReduced() || state.autoCancel || index < 0 || !garden) return false;
+    state.autoCancel = runAutoSunrise({
+      lenis: l,
+      flameOutY: scrollForPosition({ index, local: FLAME_OUT_LOCAL, handoff: 0 }, metrics),
+      gardenY: Math.ceil(garden.top), // whole pixels: Safari rounds a fraction down, short of the garden
+      onPhase: (phase) => (state.autoPhase = phase),
+      onEnd: (reason) => {
+        state.autoCancel = null;
+        state.autoPhase = reason;
+      },
+    });
+    return true;
+  }, []);
+
+  const registerProbe = useCallback((name, read) => {
+    const { probes } = live.current;
+    probes.set(name, read);
+    return () => probes.delete(name);
+  }, []);
+
+  const context = useMemo(
+    () => ({ gateOpen, openGate, scrollToScene, autoSunrise, sound, particles, registerProbe }),
+    [gateOpen, openGate, scrollToScene, autoSunrise, sound, particles, registerProbe],
+  );
   const theme = THEMES[wish.theme];
 
   return (
     <StoryContext value={context}>
       <Sky ref={skyRef} />
+      <ParticleCanvas engine={particles} />
       <div
         ref={rootRef}
         data-story=""
@@ -227,7 +260,7 @@ export default function Story({ wish }) {
         style={{ "--accent": theme.accent, "--accent-ink": theme.ink }}
       >
         <StoryClock ref={clockRef} />
-        <SoundButton />
+        {wish.music.kind === "none" ? null : <SoundButton muted={muted} onToggle={() => setMuted((m) => !m)} />}
         <main>
           {story.scenes.map((scene) => {
             const Scene = SCENES[scene.id];

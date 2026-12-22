@@ -89,8 +89,10 @@ test("each scene starts from its start state, also after a refresh", async ({ pa
   await openGate(page);
   const check = async (label) => {
     for (const [scene, selector, prop, expected] of [
+      ["name", '[data-word="happy"]', "opacity", 0],
       ["lanterns", "[data-reason]", "opacity", 0.25],
-      ["garden", "[data-flower]", "scale", 0],
+      ["garden", "[data-bloom]", "opacity", 0],
+      ["garden", '[data-word="message"]', "opacity", 0],
       ["garden", "[data-ending]", "opacity", 0],
     ]) {
       const y = await page.evaluate((id) => window.__midnight.yFor(id, 0), scene);
