@@ -28,7 +28,7 @@ Look, easing tokens and storyboards are in `docs/DESIGN.md`. Layers and the stor
 
 ## Lenis
 
-10. `<ReactLenis root options={{ autoRaf: false, syncTouch: false }}>` lives only inside `WishExperience`. Drive it from `gsap.ticker.add((t) => lenis.raf(t * 1000))` with `gsap.ticker.lagSmoothing(0)`, and call `ScrollTrigger.update` on its `scroll` event. Touch scrolling stays native.
+10. `<ReactLenis root options={{ autoRaf: false, syncTouch: false }}>` lives only inside `WishExperience`. Drive it from `gsap.ticker.add((t) => lenis.raf(t * 1000))` with `gsap.ticker.lagSmoothing(0)`, and call `ScrollTrigger.update` on its `scroll` event. Touch scrolling stays native. Read the instance with `useLenis()` in a child of `ReactLenis`. In reduced motion it stays mounted with `smoothWheel: false`, so scrolling is fully native and Lenis only reports scroll events.
 11. Automatic scrolling (candle into sunrise, "watch again") goes through `lenis.scrollTo` (or `window.scrollTo` when reduced motion is on). Any wheel or touch from her must cancel it.
 
 ## What may animate
@@ -41,7 +41,7 @@ Look, easing tokens and storyboards are in `docs/DESIGN.md`. Layers and the stor
 
 ## Canvas particles
 
-14. Name in stars: draw the name to an offscreen canvas, sample filled pixels on a grid, and use the points as star targets (works for any script). Shrink long names to fit, wrapping at a space. Cap the stars at about 700 on phones and 1,600 on desktop.
+14. Name in stars: draw the name to an offscreen canvas, sample filled pixels on a grid, and use the points as star targets (works for any script). Shrink long names to fit, wrapping at a space. Cap the stars at about 700 on phones and 1,600 on desktop. Long names may raise the cap, following the plan and readability test in `docs/DESIGN.md` §6, scene 2.
 15. One shared canvas and one loop on `gsap.ticker` for all particles. Stop the loop when the tab is hidden or no particle scene is on screen. Clamp `devicePixelRatio` to 2. The background star field is drawn once, not every frame.
 
 ## Never trap her
@@ -50,13 +50,15 @@ Look, easing tokens and storyboards are in `docs/DESIGN.md`. Layers and the stor
 
 ## Reduced motion
 
-17. Use `gsap.matchMedia()` with `(prefers-reduced-motion: reduce)`. Turn off Lenis, scrubbing and particles, and show each scene as a still, complete picture with simple fades. Every piece of content and every button must still be there.
+17. Use `gsap.matchMedia()` with `(prefers-reduced-motion: reduce)`. Turn off smooth scrolling, scrubbing and particles, and show each scene as a still, complete picture with simple fades. Every piece of content and every button must still be there.
+18. In reduced motion, sections lose their tall heights. Each is its content's height, at least `100svh`, with no sticky stage. This is set in CSS with the media query (`.scene` and `.scene-stage` in `globals.css`), never by JavaScript, so the first paint is already right.
+19. **The markup's default styles are a scene's complete, final state.** Motion timelines use `fromTo` from the start state, so with no timeline (reduced motion, or before hydration) the scene is already complete. Never put `stagger` in those tweens: a refresh restores the start state of the first target only. Use `addStagger` (one tween per element) from `useSceneTimeline.js`.
 
 ## Lifecycle
 
-18. Next 16 keeps hidden routes mounted (React `Activity`) and runs effect cleanups when they hide. Start GSAP, Lenis, canvas, audio and mic work only in effects, and stop all of it in their cleanup.
+20. Next 16 keeps hidden routes mounted (React `Activity`) and runs effect cleanups when they hide. Start GSAP, Lenis, canvas, audio and mic work only in effects, and stop all of it in their cleanup.
 
 ## Sound and mic
 
-19. Audio starts only inside the gate tap handler (create or resume the `AudioContext` synchronously there). The mute button is always visible. Pause music when `document.hidden`.
-20. The mic is requested only after she taps "blow with mic". Analyse its level in memory only, never record or upload, and stop every track when the flame is out or the scene unmounts. If it is refused or missing, the tap works the same.
+21. Audio starts only inside the gate tap handler (create or resume the `AudioContext` synchronously there). The mute button is always visible. Pause music when `document.hidden`.
+22. The mic is requested only after she taps "blow with mic". Analyse its level in memory only, never record or upload, and stop every track when the flame is out or the scene unmounts. If it is refused or missing, the tap works the same.

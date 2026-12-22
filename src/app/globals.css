@@ -1,26 +1,147 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens: docs/DESIGN.md. Colours are fixed; fonts come from next/font. */
+@theme {
+  --color-sky-ink: #0c1226;
+  --color-sky-deep: #1b2b4b;
+  --color-sky-predawn: #2c4163;
+  --color-sky-rose: #c98a8f;
+  --color-sky-peach: #f3b98d;
+  --color-sky-morning: #fbe9c9;
+  --color-text-light: #f4ede0;
+  --color-text-dark: #2a1e1a;
+  --color-glow: #f6a93b;
+  --color-paper: #f4ede0;
+  --color-paper-ink: #3b2a20;
+  --color-star: #fff6e0;
+
+  --text-clock: clamp(5rem, 28vw, 14rem);
+  --text-clock--line-height: 1;
+  --text-name: clamp(3rem, 14vw, 9rem);
+  --text-name--line-height: 1;
+  --text-display: clamp(2rem, 8vw, 4.5rem);
+  --text-display--line-height: 1.1;
+  --text-title: clamp(1.5rem, 5vw, 2.5rem);
+  --text-title--line-height: 1.2;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-letter: clamp(1.125rem, 4.5vw, 1.5rem);
+  --text-letter--line-height: 1.75;
+
+  --ease-heavy: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-light: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-ink: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-burst: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-rozha), ui-serif, Georgia, serif;
+  --font-sans: var(--font-mukta), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-kalam), cursive;
+  --color-fg: var(--fg);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background: var(--color-sky-ink);
+    color: var(--color-text-light);
+    overflow-anchor: none; /* we keep her place ourselves on resize */
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    overflow-x: clip; /* clip, never hidden: sticky stages must keep working */
+  }
+  /* Gate lock straight from the server HTML, before any JavaScript runs. */
+  html:has([data-gate="locked"]) {
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Scene shell: tall section, sticky stage (docs/DESIGN.md §5). */
+  .scene {
+    position: relative;
+    height: var(--scene-h, 100svh);
+  }
+  .scene-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow-x: clip;
+  }
+  .scene-content {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: max(4.5rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+      max(2.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+    text-align: center;
+  }
+  /* Reduced motion: each scene is only as tall as its content, at least one screen. */
+  @media (prefers-reduced-motion: reduce) {
+    .scene {
+      height: auto;
+      min-height: 100svh;
+    }
+    .scene-stage {
+      position: relative;
+      height: auto;
+      min-height: 100svh;
+    }
+    .scene-content {
+      height: auto;
+      min-height: 100svh;
+    }
+  }
+
+  /* Text colour follows story time; no text at all in the text-free window. */
+  [data-story] {
+    --fg: var(--color-text-light);
+  }
+  [data-story][data-text="dark"] {
+    --fg: var(--color-text-dark);
+  }
+  .story-text,
+  .story-clock {
+    color: var(--fg);
+    transition: opacity 0.5s var(--ease-ink);
+  }
+  [data-story][data-text="none"] .story-text,
+  [data-story][data-text="none"] .story-clock {
+    opacity: 0;
+  }
+  [data-story][data-gate="locked"] [data-scene="gate"] .scene-stage {
+    touch-action: none;
+  }
+
+  /* Sky: stacked solid layers blended by opacity only (docs/ARCHITECTURE.md §9). */
+  .sky {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .sky-layer,
+  .sky-stack,
+  .sky-glow,
+  .sky-horizon {
+    position: absolute;
+    inset: 0;
+  }
+  .sky-glow {
+    background: linear-gradient(to top, rgb(244 237 224 / 0.08), rgb(244 237 224 / 0) 55%);
+  }
+  .sky-horizon {
+    mask-image: linear-gradient(to top, #000 0%, #000 10%, transparent 62%);
+  }
 }

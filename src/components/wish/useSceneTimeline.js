@@ -1,0 +1,45 @@
+"use client";
+import { gsap, useGSAP } from "@/lib/gsap";
+
+/**
+ * One scrubbed timeline per scene, over exactly the stretch where its stage is
+ * stuck (the same active length the clock uses). Skipped entirely in reduced
+ * motion, so the markup's default (complete) state is what she sees.
+ * build(tl, { section, stage }) adds tweens; selectors are scoped to scopeRef.
+ */
+export function useSceneTimeline(scopeRef, build) {
+  useGSAP(
+    () => {
+      const section = scopeRef.current?.closest("[data-scene]");
+      if (!section) return;
+      const stage = section.querySelector(".scene-stage");
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: section,
+            start: "top top",
+            end: () => `+=${Math.max(1, section.offsetHeight - stage.offsetHeight)}`,
+            scrub: 0.6,
+            invalidateOnRefresh: true,
+          },
+        });
+        build(tl, { section, stage });
+      });
+      return () => mm.revert();
+    },
+    { scope: scopeRef },
+  );
+}
+
+/**
+ * Stagger as separate tweens, one per element. Never use `stagger` inside a
+ * fromTo here: on every refresh, invalidateOnRefresh reverts the timeline and
+ * re-renders only the first moment of each child tween (ScrollTrigger.js), so
+ * a staggered tween restores the start state of its first target only and the
+ * rest jump to their final state.
+ */
+export function addStagger(tl, targets, fromVars, toVars, { at = 0, each = 0.1 } = {}) {
+  gsap.utils.toArray(targets).forEach((target, i) => tl.fromTo(target, fromVars, { ...toVars }, at + i * each));
+}

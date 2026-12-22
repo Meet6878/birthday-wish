@@ -14,12 +14,15 @@ Defined once in `@theme` in `src/app/globals.css`. Contrast ratios below were me
 | :- | :- | :- | :- | :- |
 | `sky-ink` | `#0C1226` | 11:59 PM to 12:00 AM | 15.96 | – |
 | `sky-deep` | `#1B2B4B` | 2:30 AM | 12.07 | – |
-| `sky-predawn` | `#2C4163` | 5:30 AM until the candle is out | 8.83 | – |
+| `sky-predawn` | `#2C4163` | 5:30 AM until the dark hold ends (5:46) | 8.83 | – |
 | `sky-rose` | `#C98A8F` | 5:50 AM | – | 5.79 |
 | `sky-peach` | `#F3B98D` | 6:00 AM | – | 9.34 |
 | `sky-morning` | `#FBE9C9` | 6:10 AM onwards | – | 13.55 |
 
-- The sky is a vertical gradient: the current stop at the top and a slightly lighter mix toward the horizon. From the candle onwards the horizon band leads the top by about five story minutes, so dawn starts low.
+- The sky has a top colour and a horizon colour. At night the horizon carries a faint lighter glow, which fades to nothing by 5:30.
+- **From 5:30 until the dark hold ends at 5:46, the whole sky, top and horizon, is exactly `predawn`.** Nothing brightens before the flame is out.
+- After 5:46 the horizon starts to lead the top. The lead grows from 0 to 5 story minutes between 5:46 and 5:56, so dawn starts low and spreads upward. (Unit-tested in `tests/unit/story.spec.js`.)
+- The sky is drawn as stacked solid-colour layers whose opacities blend between stops, so it animates by opacity only (`docs/ARCHITECTURE.md` §9).
 - **Text-free window:** from the candle going out (about 5:44) until 5:50, neither text colour is readable, so no text, clock included, is shown.
 
 ### Fixed colours
@@ -66,7 +69,7 @@ Loaded with `next/font/google`, subsets `latin` + `devanagari`, `display: 'swap'
 - Breakpoints, mobile first: 360 (design base), 390, 768 (`md`), 1024 (`lg`), 1440 (`xl`), plus phone landscape (`(orientation: landscape) and (max-height: 500px)`).
 - Desktop uses its width. There is no phone column in the middle: the photo line shows more prints, the letter sits beside its lamp, and the garden field is wider.
 - Touch targets are at least 44 × 44 px. The gate's target is the whole stage.
-- Interface layer: the story clock sits top-right and the sound button top-left, both inside the safe areas, and both stay visible.
+- Interface layer, inside the safe areas: the sound button sits top-left and is always visible. The story clock sits top-right and is visible at all times **except during the text-free window** (5:44 to 5:50), when it fades out with the rest of the text.
 
 ## 4. Motion tokens
 
@@ -104,12 +107,14 @@ Section height includes the 100 svh sticky stage. Scroll length = height − 100
 | 7 | Garden | 6:10 AM | 300 svh | Clock runs to 6:40 |
 
 - The clock interpolates linearly from a scene's start time to the **next present scene's** start time. A skipped scene's hours fold into the previous scene, so the clock never jumps and the sky (keyed to story time) stays correct.
-- The dawn segment (5:30 to 6:10) always exists, because the rule of no text between `predawn` and `rose` needs a text-free stretch.
-- Inside the candle scene, story time is not linear: 0 to 50% of the scene is 5:30 to 5:44, the dark hold covers 5:44 to 5:46, and the rest runs 5:46 to 6:10.
+- The dawn segment (5:30 to 6:10) always exists, because the rule of no text between `predawn` and `rose` needs a text-free stretch. The dawn bridge runs 5:30 to 5:46 over its first 25%, then 5:46 to 6:10.
+- Inside the candle scene, story time is not linear: 0 to 50% of the scene is 5:30 to 5:44 (sky stays `predawn`), the dark hold 50 to 58% covers 5:44 to 5:46 (still `predawn`), and 58 to 100% runs 5:46 to 6:10 (dawn).
+- Between two scenes there is one screen of hand-off, where the sticky stage scrolls away and the next one arrives. Story time holds still during it.
+- **Reduced motion drops these heights.** Each scene is only as tall as its content, at least one screen (`min-height: 100svh`), with no sticky stage and no empty scrolling. The clock and sky then map across each section's full height. This is done in CSS, so it is right from the first paint.
 
 ## 6. Storyboards
 
-Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% of that scene's scroll, then the phone notes and the reduced-motion version. "RM" means reduced motion: no Lenis, no scrub, no particles, and every scene a still, complete picture with simple fades.
+Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% of that scene's scroll, then the phone notes and the reduced-motion version. "RM" means reduced motion: no smooth scrolling, no scrub, no particles, and every scene a still, complete picture at its natural height (at least one screen) with simple fades.
 
 ### 0. Locked (only when `unlockAt` is in the future)
 
@@ -135,6 +140,12 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - **75%:** the stars loosen and rise outward. "Happy birthday" fades word by word.
 - **100%:** the stars have become part of the sky field. The clock reads 1:00.
 - **Phone:** the name fits 86% of the width; names over about 12 characters wrap at a space onto two lines. **Desktop:** larger name, denser stars. **RM:** her name set in Rozha One over a static star texture, with "Happy birthday" below. Fade only.
+- **Long names (plan for Phase 2):** 700 stars spread over 40 characters is about 17 per letter, too few to read. Four measures, in order:
+  1. Wrap into at most two balanced lines, so each glyph is drawn larger.
+  2. Scale the star budget with the name's ink area: up to about 1,100 on phones and 2,200 on desktop for the longest names, still one shared canvas loop.
+  3. Draw stars slightly larger for long names (1.6 to 2.4 px), so strokes read as lines.
+  4. Fade a faint ghost of the name in Rozha One (opacity ≤ 0.2) under the stars during the hold, as a safety net that keeps the stars the hero.
+- **Readability test (Phase 2):** rasterise the star targets at their drawn radius and compare them with the text mask. The overlap (IoU) must be at least 0.55, and every character's box must hold at least 12 stars, for `Ananya`, `अनन्या` and the 40-character name at 360 px and 1440 px. Screenshots confirm it.
 
 ### 3. The photo line (1:00 to 2:30 AM)
 

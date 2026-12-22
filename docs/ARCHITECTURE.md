@@ -147,15 +147,17 @@ One client root, `WishExperience`, owns Lenis, the story ScrollTrigger and four 
 
 | z | Layer | What | Driven by |
 | :- | :- | :- | :- |
-| 0 | **Sky** | Fixed gradient (`--sky-top`, `--sky-horizon`), a static star field (drawn once), the sun | One scrubbed ScrollTrigger over the whole story → story minute → colour interpolation |
+| 0 | **Sky** | Fixed, `100lvh` tall. A stack of six solid layers (one per colour stop) whose opacities blend the top colour; the same stack under a bottom mask for the horizon; a faint night-glow overlay. Later: static star field and sun | One ScrollTrigger over the whole story → story minute → `skyLayers(minute)` (opacity only) |
 | 10 | **Particles** | One fixed `<canvas>`, pixel ratio ≤ 2, one loop on `gsap.ticker` | Locked twinkles, gate sparks, name stars. Runs only while one of those is visible and the tab is visible |
 | 20 | **Scenes** | One `<section>` per present scene (height from `story.js`) with a `sticky top-0 h-svh` stage | One scrubbed timeline per scene, scoped with `useGSAP` |
 | 30 | **Interface** | Story clock, sound button, scroll hint, lightbox | Story minute (clock), audio state |
 
-- `story.js` turns the `PublicWish` into the present scenes with `{ id, startMinute, endMinute, heightSvh }`, plus `minuteAt(progress)` and `skyAt(minute)`. It is pure and unit-tested.
+- `story.js` turns the `PublicWish` into the present scenes with `{ id, heightSvh, keys }` (keys map local progress to story minutes). It also provides `minuteAt(y, metrics)`, `positionAt` and `scrollForPosition` (scene plus local progress, used to keep her in place across resizes), `skyAt(minute)` (top and horizon colours), `skyLayers(minute)` (layer opacities), `textModeAt(minute)` and `formatClock`. It is pure and unit-tested.
+- **Metrics** come from the DOM on every ScrollTrigger refresh: each section's top, its active length (section height minus the sticky stage's height) and its hand-off length (one stage height). Each scene timeline uses the same active length (`end: () => '+=' + active`), so the clock, the sky and the scene always agree. The last scene ends where scrolling ends, measured with the largest viewport (the sky's `100lvh`), so a hidden address bar cannot leave the story short of 6:40. In reduced motion there is no sticky stage and no hand-off: a reading line slides from the top of the screen at the page top to the bottom at the page end (scroll scaled by scrollable ÷ total), so every section, the last included, is crossed completely.
+- **Resize and rotation:** her position is tracked as `{ scene, local, handoff }`. It is frozen while a refresh is pending, then restored after ScrollTrigger re-measures (calling `lenis.resize()` first, because Lenis re-reads the page height 250 ms after a resize, later than ScrollTrigger's 200 ms refresh), so a rotation keeps her in the same scene at the same point. Address-bar changes cause no refresh (`ignoreMobileResize`, `svh` sections and a `100lvh` sky).
 - Per-frame updates write CSS variables and text through refs or `gsap.quickSetter`, never React state.
 - The text colour is a CSS variable `--fg` on the story root: light, then transparent during the text-free window, then dark.
-- **Gate lock:** `lenis.stop()` plus `data-scroll-locked` on `<html>` (overflow hidden on the root element does not break sticky). `history.scrollRestoration = 'manual'`, so a reload starts at the gate.
+- **Gate lock:** the story root renders `data-gate="locked"` from the server, and CSS `html:has([data-gate="locked"])` hides overflow before any JavaScript runs (overflow on the root element does not break sticky). `lenis.stop()` runs until the tap. `history.scrollRestoration = 'manual'` is stored on the history entry, and the story scrolls to the top before its first paint, so a reload starts cleanly at the gate. The server HTML already carries the 11:59 sky and clock, so nothing flashes.
 - **Next 16 Activity:** with Cache Components, a page you navigate away from stays mounted but hidden, and its effects are cleaned up. All GSAP, Lenis, audio and canvas work must start in effects (`useGSAP`) and stop in their cleanup.
 - **Live preview:** `/create/preview` renders `WishExperience` in an iframe (its own window, scroll and ScrollTriggers). The form posts a `PublicWish` built with `buildPublicWish()`, debounced 400 ms, with `targetOrigin = location.origin`. The iframe checks `event.origin`.
 
@@ -177,4 +179,7 @@ One client root, `WishExperience`, owns Lenis, the story ScrollTrigger and four 
 
 - `npm run check` (`scripts/check.mjs`, Node, cross-platform): ESLint, then fail on any `.ts`, `.tsx`, `.mts` or `.cts` file in `src/`, then `next build`.
 - Stop hook (`.claude/hooks/lint-on-stop.mjs`): runs ESLint and blocks Claude from finishing while it fails.
-- Playwright (from Phase 1) against `next start`: screenshots of each scene at 0, 50 and 100% at 360×800, 390×844, 768×1024 and 1440×900 into `screenshots/` (git-ignored), a reduced-motion project, the unlock source check on `/w/demo/locked`, and console-error and horizontal-overflow checks.
+- Playwright, one config (`playwright.config.mjs`) with two projects:
+  - `unit` (`tests/unit`, no browser): story time, sky, clock, public wish, and source rules (no `vh` units, no `dangerouslySetInnerHTML`).
+  - `e2e` (`tests/e2e`) against `next start`: reverse scrolling, reload, rotation and resize, skipped scenes, reduced motion, the locked page source, sideways overflow, console errors, and screenshots of each scene at 0, 50 and 100% at 360×800, 390×844, 768×1024 and 1440×900 into `screenshots/` (git-ignored).
+- `window.__midnight` is a small read-only test hook (story snapshot and scene positions). It exposes nothing beyond what the page already shows.
