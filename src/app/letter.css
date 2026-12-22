@@ -1,0 +1,272 @@
+/* Scene 5, the letter: the lamp, the folding page, the ink, and on wide screens
+   the room with a window onto the same sky. Default styles are the finished
+   state (the open page, every line visible). */
+
+@layer components {
+  /* ---------- The letter ---------- */
+  .letter-scene {
+    --sheet-w: 92vw;
+    --sheet-top: 24svh;
+    --sheet-x: 50%;
+    position: relative;
+    height: 100%;
+  }
+  .letter-room,
+  .letter-window {
+    display: none;
+  }
+  .letter-lamp {
+    position: absolute;
+    top: max(4.5rem, 8svh);
+    right: 0;
+    width: min(34vw, 9rem);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .letter-desk {
+    position: absolute;
+    inset: 0;
+    mask-image: linear-gradient(to bottom, transparent 4svh, #000 22svh);
+  }
+  .letter-sheet {
+    position: relative;
+    width: var(--sheet-w);
+    margin-top: calc(var(--sheet-top) + var(--sheet-shift, 0px));
+    margin-left: calc(var(--sheet-x) - var(--sheet-w) / 2);
+    padding: 1.6rem 1.35rem 1.5rem;
+    border-radius: 3px;
+    background: radial-gradient(140% 90% at 72% 0%, #fcf7eb 0%, #f4ebd9 58%, #ece0c9 100%);
+    color: var(--color-paper-ink);
+    font-family: var(--font-hand);
+    font-size: var(--text-letter);
+    line-height: var(--text-letter--line-height);
+    overflow-wrap: anywhere;
+    box-shadow:
+      0 18px 40px rgb(2 4 14 / 0.45),
+      0 2px 6px rgb(2 4 14 / 0.3);
+  }
+  .letter-greeting,
+  .letter-text,
+  .letter-sign {
+    margin: 0;
+  }
+  .letter-greeting {
+    margin-bottom: 0.5em;
+  }
+  .letter-gap {
+    height: 0.8em;
+  }
+  .letter-sign {
+    margin-top: 0.9em;
+    text-align: end;
+  }
+  .ink-line {
+    width: fit-content !important;
+  }
+  .letter-flourish {
+    width: min(11rem, 50%);
+    margin: 0.9rem auto 0.2rem;
+  }
+  .letter-flourish svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .letter-flourish path {
+    fill: none;
+    stroke: var(--color-paper-ink);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.8;
+  }
+  .letter-fold {
+    position: absolute;
+    top: calc(var(--sheet-top) + var(--sheet-shift, 0px));
+    left: var(--sheet-x);
+    width: var(--sheet-w);
+    height: 40svh;
+    margin-left: calc(var(--sheet-w) / -2);
+    perspective: 1600px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .fold-half {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    background: linear-gradient(#f6eedf, #ede2cc);
+  }
+  .fold-bottom {
+    bottom: 0;
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 16px 34px rgb(2 4 14 / 0.45);
+  }
+  .fold-top {
+    top: 0;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(#efe5d1, #e6d9bf);
+  }
+  .fold-shade {
+    position: absolute;
+    inset: 0;
+    background: #3a2414;
+    opacity: 0;
+  }
+  /* The blank page below the newest line fades into what is behind it (the
+     4 to 5:30 AM sky; the room on wide screens), as if out of the lamp's light.
+     Moved by the timeline; hidden by default, so the finished page and reduced
+     motion are fully lit. */
+  .letter-dusk {
+    --dusk: 35 53 86;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to bottom, rgb(var(--dusk) / 0) 0, rgb(var(--dusk) / 0.62) 8rem, rgb(var(--dusk) / 0.84) 100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* Switched on with the lamp (the pool's own hum is a CSS animation on opacity). */
+  .letter-pool-light {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .letter-pool {
+    position: absolute;
+    top: 14svh;
+    left: 50%;
+    width: 130vw;
+    height: 76svh;
+    margin-left: -65vw;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 210 140 / 0.13), rgb(255 210 140 / 0));
+    pointer-events: none;
+    animation: lamp-hum 5s ease-in-out infinite alternate;
+  }
+  @keyframes lamp-hum {
+    0% { opacity: 1; }
+    48% { opacity: 0.9; }
+    52% { opacity: 1; }
+    100% { opacity: 0.94; }
+  }
+  @media (min-width: 768px) {
+    .letter-scene {
+      --sheet-w: min(640px, 80vw);
+      --sheet-top: 20svh;
+    }
+    .letter-sheet {
+      padding: 2.4rem 2.6rem 2rem;
+    }
+    .letter-lamp {
+      width: min(22vw, 12rem);
+    }
+    /* Fade old lines out under the clock, but end above the page's resting top. */
+    .letter-desk {
+      mask-image: linear-gradient(to bottom, transparent 3svh, #000 14svh);
+    }
+  }
+  /* Wide screens: the page beside its lamp, in a dark room with a window onto the same sky. */
+  @media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+    .letter-scene {
+      --sheet-w: min(640px, 46vw);
+      --sheet-top: 16svh;
+      --sheet-x: 55%;
+    }
+    .letter-dusk {
+      --dusk: 20 15 22;
+    }
+    .letter-room {
+      position: absolute;
+      inset: 0;
+      display: block;
+      background: radial-gradient(55% 75% at 80% 28%, #33251f 0%, #1a141b 52%, #0e0c13 100%);
+      mask:
+        linear-gradient(#000 0 0) 7vw 16svh / 19vw 42svh no-repeat,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+    }
+    .letter-window {
+      position: absolute;
+      top: 16svh;
+      left: 7vw;
+      display: block;
+      width: 19vw;
+      height: 42svh;
+      box-shadow:
+        0 0 0 0.75rem #2a1f25,
+        0 0 0 calc(0.75rem + 1px) #3a2c33;
+    }
+    .letter-window-bar {
+      position: absolute;
+      background: #2a1f25;
+    }
+    .letter-window-bar-v {
+      top: 0;
+      bottom: 0;
+      left: calc(50% - 4px);
+      width: 8px;
+    }
+    .letter-window-bar-h {
+      top: 46%;
+      left: 0;
+      right: 0;
+      height: 8px;
+    }
+    .letter-window-sill {
+      position: absolute;
+      top: calc(100% + 0.75rem);
+      left: -1.75rem;
+      right: -1.75rem;
+      height: 0.8rem;
+      border-radius: 2px;
+      background: #352830;
+    }
+    .letter-lamp {
+      top: 9svh;
+      right: max(1rem, calc(45% - var(--sheet-w) / 2 - 11rem));
+      width: 13rem;
+    }
+    .letter-pool {
+      left: 55%;
+      width: 70vw;
+      margin-left: -35vw;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .letter-scene {
+      --sheet-w: min(620px, 74vw);
+      --sheet-top: 18svh;
+      --sheet-x: 46%;
+    }
+    .letter-sheet {
+      padding: 1.1rem 1.6rem 1rem;
+      font-size: 1.1rem;
+    }
+    .letter-lamp {
+      top: 3.25rem;
+      width: 7rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .letter-scene {
+      height: auto;
+      padding: 5rem 0 4rem;
+    }
+    .letter-desk {
+      position: relative;
+      inset: auto;
+      mask-image: none;
+    }
+    .letter-sheet {
+      margin-top: 2rem;
+    }
+    .letter-fold {
+      display: none;
+    }
+    .letter-pool {
+      animation: none;
+    }
+  }
+}

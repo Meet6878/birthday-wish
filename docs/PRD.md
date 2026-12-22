@@ -67,7 +67,7 @@ Validation lives in one zod schema (`src/lib/schema.js`) used by the form and th
 | `birthDate` | `YYYY-MM-DD` string | Optional *, not in the future, year ≥ 1900 * |
 | `showAge` | boolean | Default `true` *. Age shown only if birthDate is set and the age is 1–60, else 24 flowers and no number |
 | `senderName` | string | Optional, ≤ 40 * |
-| `revealSender` | enum | `start`, `end` (default *), `never`. Empty `senderName` behaves as `never` |
+| `revealSender` | enum | `start`, `end` (default *), `never`. `start`: "from {senderName}" at the gate and the letter signed. `end`: the letter is not signed; the name first appears in the garden. `never`: the name is shown nowhere and is not sent to the page. Empty `senderName` behaves as `never` |
 | `gateLine` | string | Optional, ≤ 90 * (default from copy) |
 | `photos[]` | array | 1–15 items: `url` (our Cloudinary folder only), `publicId`, `width`, `height` (positive integers), `caption` ≤ 80 *, `date` optional `YYYY-MM-DD`, `focalPoint` `{x, y}` in 0–1 (default 0.5, 0.5) |
 | `reasons[]` | array | 0–10 strings, each 1–140 characters, blanks dropped |
@@ -117,11 +117,11 @@ A phase is done when the items it touches pass, proven as described in `CLAUDE.m
 
 7. Gate: tap flips the clock, light spreads from the tap point, music starts, scroll unlocks.
 8. Name in stars: works for `Ananya`, `अनन्या` and a 40-character name. At most 700 stars on phones and 1,600 on desktop (long names may raise the cap, following `docs/DESIGN.md` §6, scene 2). Stars move away from the finger.
-9. Photo line: each print develops at the centre and its bulb lights. Tap opens full screen with caption and date. Scrolling closes it. Works with 1 and 15 photos of mixed shapes.
-10. Lanterns: one per reason; tap opens; scrolling past opens it too; opened lanterns stay in the sky. Skipped when there are no reasons.
-11. Letter: lines ink in with scroll; line breaks kept; Hindi is never split by character. Skipped when empty.
+9. Photo line: each print develops at the centre and its bulb lights, never before its photo has loaded; a failed photo stays a blank print with its caption. Tap opens it full screen, uncropped, with caption and date. Tap, Esc, swipe down or scrolling closes it and returns her to the same place. Works with 1, 2, 8 and 15 photos of mixed shapes.
+10. Lanterns: one per reason; tap opens; scrolling past opens it too; opened lanterns stay in the sky until dawn. Every reason stays fully open, alone and uncut long enough to read 140 characters at a normal scroll (`docs/DESIGN.md` §5). Skipped when there are no reasons.
+11. Letter: lines ink in with scroll; line breaks kept; Hindi is never split by character; the newest line stays near the middle of the screen, from a 2-line letter to 2,000 characters. Signed only when `revealSender` is `start`. Skipped when empty.
 12. Candle: tap, hold or mic puts the flame out, then one second of darkness, then the page scrolls itself into the sunrise, and any touch takes control back. Scrolling alone does the same.
-13. Garden: one flower per year (24 when the age is hidden or out of 1–60, and no number shown), the final message, the sender per `revealSender`, the WhatsApp reply (pre-filled) and watch again.
+13. Garden: one flower per year (24 when the age is hidden or out of 1–60, and no number shown), the final message, the sender's name when `revealSender` is `end`, the WhatsApp reply (pre-filled) and watch again.
 
 **Sound and device**
 

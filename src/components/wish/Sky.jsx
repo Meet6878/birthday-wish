@@ -2,13 +2,14 @@
 // The one sky behind the whole story. Six solid layers (one per colour stop)
 // blend by opacity for the top colour; the same stack under a bottom mask gives
 // the horizon; a faint glow lightens the night horizon. On top: the background
-// star field (drawn once, faded by opacity) and the sun (moved by transform).
+// star field (drawn once, faded by opacity), the lanterns that stay in the sky
+// after the lantern scene, and the sun (moved by transform).
 // Opacity and transform only, so the compositor does the work. The server HTML
 // is already the 11:59 night.
 
 import { forwardRef, memo } from "react";
 import { SKY_LAYERS, skyLayers } from "@/lib/story";
-import { starsAt, sunAt, sunRimAt, sunWarmthAt } from "@/lib/atmosphere";
+import { lanternGlowAt, starsAt, sunAt, sunRimAt, sunWarmthAt } from "@/lib/atmosphere";
 import { hexToRgb, rgbToHex } from "@/lib/color";
 import StarField from "@/components/wish/StarField";
 
@@ -22,7 +23,22 @@ function Layers({ name }) {
   );
 }
 
-const Sky = forwardRef(function Sky(_props, ref) {
+// Each light flickers at its own pace (CSS), so the sky never pulses in step.
+function LanternLights({ lights }) {
+  return lights.map((light, i) => (
+    <div
+      key={i}
+      className="sky-lantern"
+      data-sky="lantern"
+      style={{ left: `${light.x * 100}%`, top: `${light.y * 100}svh`, opacity: 0, "--flicker": `${2.1 + (i % 4) * 0.37}s` }}
+    >
+      <div className="sky-lantern-halo" />
+      <div className="sky-lantern-core" />
+    </div>
+  ));
+}
+
+const Sky = forwardRef(function Sky({ lights = [] }, ref) {
   return (
     <div ref={ref} className="sky" aria-hidden="true">
       <Layers name="top" />
@@ -31,6 +47,7 @@ const Sky = forwardRef(function Sky(_props, ref) {
         <Layers name="horizon" />
       </div>
       <StarField />
+      <LanternLights lights={lights} />
       <div className="sky-sun" data-sky="sun" style={{ opacity: 0 }}>
         <div className="sky-sun-halo" />
         <div className="sky-sun-disc" />
@@ -50,7 +67,7 @@ const SUN_HIGH = 0.26;
 const SUN_HIGH_PORTRAIT = 0.54;
 
 /** Returns paint(minute), which writes only the values that changed. */
-export function createSkyPainter(skyEl) {
+export function createSkyPainter(skyEl, lights = []) {
   const top = [...skyEl.querySelectorAll('[data-sky="top"] > .sky-layer')];
   const horizon = [...skyEl.querySelectorAll('[data-sky="horizon"] > .sky-layer')];
   const glow = skyEl.querySelector('[data-sky="glow"]');
@@ -58,6 +75,7 @@ export function createSkyPainter(skyEl) {
   const stars = skyEl.querySelector('[data-sky="stars"]');
   const sun = skyEl.querySelector('[data-sky="sun"]');
   const warm = skyEl.querySelector('[data-sky="sun-warm"]');
+  const lanterns = [...skyEl.querySelectorAll('[data-sky="lantern"]')];
   const last = new Map();
   const set = (node, value) => {
     const v = Math.round(value * 1000) / 1000;
@@ -78,6 +96,15 @@ export function createSkyPainter(skyEl) {
     set(band, s.horizonOn ? 1 : 0);
     if (s.horizonOn) s.horizon.forEach((o, i) => set(horizon[i], o));
     set(stars, starsAt(minute));
+    lanterns.forEach((el, i) => {
+      const glow = lanternGlowAt(lights[i], minute);
+      set(el, glow.opacity);
+      const lift = `translate3d(-50%, calc(-50% - ${(glow.lift * 100).toFixed(2)}svh), 0)`;
+      if (last.get(`lift${i}`) !== lift) {
+        el.style.transform = lift;
+        last.set(`lift${i}`, lift);
+      }
+    });
     set(sun, up ? Math.min(1, (minute - 350) / 10) : 0);
     if (!up) return;
     // Out of sight (centre one radius below the bottom), then its rim on the

@@ -3,6 +3,7 @@
 // Story minutes count from midnight: 0 = 12:00 AM, 330 = 5:30 AM, 400 = 6:40 AM.
 
 import { mixHex } from "@/lib/color";
+import { lanternPlan, letterPlan, photoScrollSvh } from "@/lib/pacing";
 
 export const MINUTE = {
   name: 0,
@@ -111,16 +112,7 @@ export function formatClock(minute, locked = false) {
 }
 
 // ---------- Scenes and heights (docs/DESIGN.md §5) ----------
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-export function estimateLetterLines(letter) {
-  if (!letter || !letter.trim()) return 0;
-  const body = letter
-    .split("\n")
-    .reduce((sum, para) => sum + Math.max(1, Math.ceil(para.trim().length / 38)), 0);
-  return body + 3; // greeting, gap, sign-off
-}
+// The middle scenes take their scroll from lib/pacing.js; 100 svh is the stage.
 
 const SCENE_START = {
   gate: MINUTE.name,
@@ -138,9 +130,9 @@ export function buildStory(wish) {
   const present = [
     { id: "gate", heightSvh: 150 },
     { id: "name", heightSvh: 350 },
-    on.photos && { id: "photos", heightSvh: 100 + clamp(55 * wish.photos.length, 150, 800) },
-    on.lanterns && { id: "lanterns", heightSvh: 100 + clamp(45 * wish.reasons.length, 150, 450) },
-    on.letter && { id: "letter", heightSvh: 100 + clamp(6 * estimateLetterLines(wish.letter), 150, 600) },
+    on.photos && { id: "photos", heightSvh: 100 + photoScrollSvh(wish.photos.length) },
+    on.lanterns && { id: "lanterns", heightSvh: 100 + lanternPlan(wish.reasons).scrollSvh },
+    on.letter && { id: "letter", heightSvh: 100 + letterPlan(wish.letter).scrollSvh },
     on.candle
       ? { id: "candle", heightSvh: 400, mode: "candle" }
       : { id: "candle", heightSvh: 200, mode: "bridge" },
@@ -193,7 +185,9 @@ export function metricsFromRects(rects, scenes, stageHeight, reduced, viewportHe
   const first = rects[0]?.top ?? 0;
   const last = rects[rects.length - 1];
   const total = last ? last.top + last.height - first : 0;
-  const maxScroll = Math.max(0, total - viewportHeight);
+  // Whole pixels: a page whose sections end on a fraction of a pixel stops
+  // scrolling at the pixel below, which must still read 6:40.
+  const maxScroll = Math.max(0, Math.floor(total - viewportHeight));
   const k = reduced && total > 0 && maxScroll > 0 ? maxScroll / total : 1;
 
   return rects.map((r, i) => {

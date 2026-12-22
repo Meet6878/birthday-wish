@@ -57,6 +57,9 @@ export async function scrollToY(page, y, { wait = 0 } = {}) {
   if (wait) await page.waitForTimeout(wait);
 }
 
+/** Tab to the next button: Safari's default Tab skips buttons, Option+Tab does not. */
+export const nextKey = (browserName) => (browserName === "webkit" ? "Alt+Tab" : "Tab");
+
 export const snapshot = (page) => page.evaluate(() => window.__midnight.snapshot());
 export const metrics = (page) => page.evaluate(() => window.__midnight.metrics());
 export const yFor = (page, id, local) => page.evaluate(([i, l]) => window.__midnight.yFor(i, l), [id, local]);

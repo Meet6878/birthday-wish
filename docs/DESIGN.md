@@ -100,15 +100,17 @@ Section height includes the 100 svh sticky stage. Scroll length = height − 100
 | :- | :- | :- | :- | :- |
 | 1 | Gate | 11:59 PM | 150 svh | Clock is 11:59 until the tap, then 12:00. Scroll locked until the tap |
 | 2 | Name in stars | 12:00 AM | 350 svh | Peak 1 |
-| 3 | Photo line | 1:00 AM | 100 + clamp(55 × photos, 150, 800) svh | |
-| 4 | Lanterns | 2:30 AM | 100 + clamp(45 × reasons, 150, 450) svh | Skipped if no reasons or switched off |
-| 5 | Letter | 4:00 AM | 100 + clamp(6 × estimated lines, 150, 600) svh | Skipped if no letter or switched off |
+| 3 | Photo line | 1:00 AM | 100 + clamp(60 × photos, 150, 900) svh | Intro 40, still beat 30; each rest at the centre is 0.8 × a move |
+| 4 | Lanterns | 2:30 AM | 100 + Σ(36 rise + 12 unroll + open + 10 roll-up) + 30 float + 40 still svh | open = max(50, reading time of the reason). Skipped if no reasons or switched off |
+| 5 | Letter | 4:00 AM | 100 + clamp(34 + 8 × estimated lines + 50, 150, 760) svh | Lines estimated at 38 characters, + 3. Skipped if no letter or switched off |
 | 6 | Candle | 5:30 AM | 400 svh | Peak 2. Without the candle it becomes a 200 svh *dawn bridge* (horizon only) |
 | 7 | Garden | 6:10 AM | 300 svh | Clock runs to 6:40 |
 
 - The clock interpolates linearly from a scene's start time to the **next present scene's** start time. A skipped scene's hours fold into the previous scene, so the clock never jumps and the sky (keyed to story time) stays correct.
 - The dawn segment (5:30 to 6:10) always exists, because the rule of no text between `predawn` and `rose` needs a text-free stretch. The dawn bridge runs 5:30 to 5:46 over its first 25%, then 5:46 to 6:10.
 - Inside the candle scene, story time is not linear: 0 to 50% of the scene is 5:30 to 5:44 (sky stays `predawn`), the dark hold 50 to 58% covers 5:44 to 5:46 (still `predawn`), and 58 to 100% runs 5:46 to 6:10 (dawn).
+- **Reading model** (`src/lib/pacing.js`): a normal scroll is one screen every 5 s, and she reads about 24 characters a second after 0.5 s to find the words. So a reason of *c* characters needs 20 × (0.5 + *c* ÷ 24) svh of scroll; 140 characters need about 127 svh. A lantern's reason stays fully open, alone and still for at least that long. The plans in `pacing.js` give both the section height and the timeline beats, so the two cannot disagree.
+- Lengths at 390 × 844 with the demo (8 photos, 5 reasons, a 13-line letter): photos 580, lanterns 781, letter 352 svh; the whole story is about 29 screens. Ten 140-character reasons make the lanterns about 2,020 svh.
 - Between two scenes there is one screen of hand-off, where the sticky stage scrolls away and the next one arrives. Story time holds still during it.
 - **Reduced motion drops these heights.** Each scene is only as tall as its content, at least one screen (`min-height: 100svh`), with no sticky stage and no empty scrolling. The clock and sky then map across each section's full height. This is done in CSS, so it is right from the first paint.
 
@@ -149,21 +151,23 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 
 ### 3. The photo line (1:00 to 2:30 AM)
 
-- **Start:** a single string (SVG catenary) with a bulb every print. Prints are cream, *undeveloped*, and hang from pegs. Each keeps its own aspect ratio (clamped 0.6 to 1.6) and is cropped around `focalPoint` (`object-position`).
+- **Start:** a single string (quadratic sag between pegs, deeper toward the ends) with a bulb in every gap. Prints are cream, *undeveloped*, and hang from pegs. Each keeps its own aspect ratio (clamped 0.6 to 1.6) and is cropped around `focalPoint` (`object-position`).
 - **0%:** the string draws in from the left (DrawSVG); the first print slides in from the right.
 - **25%:** the track moves left; print 1 reaches the centre. Its bulb switches on, the cream layer fades, then the grey copy fades, and the colour has developed.
 - **50%:** the middle prints develop one by one. Prints swing on their pegs with scroll speed (±8°, springing back).
 - **75%:** later prints. Developed prints stay in colour and their bulbs stay lit.
 - **100%:** the last print is centred and developed. **Still beat**: the whole lit line rests.
-- **Tap a print:** Flip into a full-screen view with its caption (Kalam) and date. Close by tap, Esc, swipe down, or simply scrolling (never trap her).
+- **Loading:** the first two prints load with the page; three more start loading before the scene, and the next three ahead of each print she reaches. A print develops only after its photo has loaded; a failed photo stays a blank cream print with its caption.
+- **Tap a print:** it grows from the print into a full-screen view of the whole, uncropped photo (the crop opens out as it grows), with its caption (Kalam) and date ("12 March 2026"); empty ones leave no gap. Close by tap, Esc, swipe down (it follows the finger and springs back on a short drag), or simply scrolling (never trap her). It shrinks back into its print and she is in exactly the same place. Keyboard: Tab brings the next print to the centre, Enter opens, Esc closes and focus returns to the print.
 - **Phone:** print height 46 svh, one print in focus. **Desktop:** 55 svh, two or three visible. **Landscape:** 60 svh. **RM:** a vertical gallery of developed prints with captions; tapping still opens the full view (fade).
 
 ### 4. Lanterns (2:30 to 4:00 AM)
 
 - **Start:** deep sky. Closed paper lanterns wait below the stage, one per reason, each labelled in Kalam ("one", "two", …).
+- **Lanterns:** paper with ribs, folds and a burner whose light flickers; each has its own shape, tilt, size and flicker rate.
 - **0%:** lantern 1 rises, its inner light flickering.
-- **25%:** lantern 1 opens by itself as it passes the middle (unless she tapped it first): a paper scroll unrolls below it (`clip-path`) with the reason in `paper-ink`.
-- **50%:** the scroll rolls up and lantern 1 floats high and small, staying as a warm dot in the sky until dawn. The middle reasons follow the same rise, open and float.
+- **25%:** lantern 1 opens by itself as it passes the middle (unless she tapped it first): a paper scroll unrolls below it from a wooden roller (`clip-path`) with the reason in `paper-ink`. It stays fully open and still for the reason's reading time (§5).
+- **50%:** the scroll rolls up and lantern 1 floats high and small, then hands over to a warm dot in the sky (painted by the sky with story time, so it reverses exactly). The dots dim a little by 5:30 and fade with the stars at dawn. The next lantern rises while the last floats away, so only one reason is ever open.
 - **75%:** later lanterns.
 - **100%:** every lantern is a dot in the sky. **Still beat.**
 - **Tap:** opens that lantern at once. If she keeps scrolling, it continues as if opened by scroll. Scrolling back up resets it.
@@ -171,13 +175,14 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 
 ### 5. The letter (4:00 to 5:30 AM)
 
-- **Start:** a desk lamp (SVG) casts a warm cone (opacity only). A folded page lies in the light.
-- **0%:** the page unfolds (two halves rotate flat, transform only).
+- **Start:** the stage arrives dark. In the first moment of the scene an arm lamp (SVG, clamped to the right edge) fades in and switches on, casting a warm cone (opacity only), and a folded page appears in the light.
+- **0%:** the page unfolds (the top half swings up and flat, transform only).
 - **25%:** "Dear {nickname or name}," and the first lines ink in, revealed by `clip-path` from the left, one line at a time.
 - **50%:** lines keep inking at her scroll speed. The page slides up so the newest line stays near 55% of the screen height.
-- **75%:** last lines, then the sign-off "— {senderName}" if `revealSender` is not `never`.
+- **75%:** last lines, then the sign-off "— {senderName}" **only if `revealSender = start`**. With `end` or `never` the letter is unsigned, and a hand-drawn flourish (DrawSVG) closes it either way, so it still ends.
 - **100%:** the whole letter is readable. **Still beat**: the lamp hums.
-- **Phone:** page 92vw. **Desktop:** page about 640 px beside the lamp, with a window showing the sky. **RM:** the open page with all text, fade in.
+- **Lines:** SplitText by line only (any script), each line revealed by `clip-path` (right to left for RTL), its share of the ink weighted by its length. Blank lines in the letter stay as gaps. A page that fits on screen is centred under the lamp; a longer page slides up so the newest line stays near 55%.
+- **Phone:** page 92vw. **Desktop:** page about 640 px beside the lamp, in a dark room with a window showing the same sky (and the lanterns' lights). **RM:** the open page with all text, fade in.
 
 ### 6. The candle (5:30 to 6:10 AM), peak 2
 

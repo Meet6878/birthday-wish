@@ -1,0 +1,260 @@
+/* Scene 4, the lanterns, and the lights they leave in the sky until dawn.
+   Default styles are the finished state (every scroll open); the timeline sets
+   its own start state. Flicker is CSS (transform and opacity) and stops in
+   reduced motion. */
+
+@layer components {
+  /* ---------- Lanterns ---------- */
+  .lantern-scene {
+    position: relative;
+    height: 100%;
+  }
+  .lantern-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lantern {
+    --lx: 50%;
+    --ly: max(5.25rem, 19svh);
+    --gw: min(84vw, 26rem);
+    --lw: calc(5.75rem * var(--lscale, 1));
+    position: absolute;
+    top: var(--ly);
+    left: var(--lx);
+    display: flex;
+    width: var(--gw);
+    margin-left: calc(var(--gw) / -2);
+    flex-direction: column;
+    align-items: center;
+  }
+  .lantern-body {
+    position: relative;
+    display: block;
+    width: var(--lw);
+    aspect-ratio: 100 / 140;
+    border-radius: 42% 42% 30% 30%;
+    cursor: pointer;
+  }
+  .lantern-body:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 8px;
+  }
+  .lantern-svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .lantern-halo {
+    position: absolute;
+    inset: -60% -75%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 196 112 / 0.42), rgb(255 170 80 / 0.12) 55%, rgb(255 170 80 / 0) 100%);
+    animation: lantern-glow var(--flicker, 2.4s) ease-in-out infinite alternate;
+  }
+  .lantern-inner {
+    opacity: 0.12;
+    animation: lantern-inner var(--flicker, 2.4s) ease-in-out infinite alternate;
+  }
+  .lantern-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: lantern-flame var(--flame, 0.8s) ease-in-out infinite alternate;
+  }
+  @keyframes lantern-glow {
+    0% { opacity: 0.85; }
+    35% { opacity: 1; }
+    60% { opacity: 0.78; }
+    100% { opacity: 0.95; }
+  }
+  @keyframes lantern-inner {
+    0% { opacity: 0.06; }
+    40% { opacity: 0.2; }
+    70% { opacity: 0.1; }
+    100% { opacity: 0.16; }
+  }
+  @keyframes lantern-flame {
+    0% { transform: scale(1, 1) rotate(0deg); }
+    50% { transform: scale(0.9, 1.1) rotate(-3deg); }
+    100% { transform: scale(1.05, 0.94) rotate(2deg); }
+  }
+  .lantern-scroll {
+    position: relative;
+    display: flex;
+    width: 100%;
+    margin-top: 1rem;
+    flex-direction: column;
+    align-items: center;
+  }
+  .scroll-threads {
+    position: absolute;
+    top: -1rem;
+    left: 0;
+    width: 100%;
+    height: 1rem;
+    overflow: visible;
+  }
+  .scroll-threads path {
+    fill: none;
+    stroke: rgb(244 226 196 / 0.55);
+    stroke-width: 0.8;
+  }
+  .scroll-rod {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 7px;
+    border-radius: 4px;
+    background: linear-gradient(#b48553, #6c4222);
+    box-shadow: 0 2px 4px rgb(2 4 14 / 0.35);
+  }
+  /* The paper rolls up around the bottom rod: a cream roll with wooden ends. */
+  .scroll-roll {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: calc(100% - 0.5rem);
+    height: 13px;
+    margin-top: -2px;
+    border-radius: 6.5px;
+    background: linear-gradient(#fbf2df, #e7d6b6 55%, #c9b28c);
+    box-shadow: 0 3px 5px rgb(2 4 14 / 0.35);
+  }
+  .scroll-roll::before,
+  .scroll-roll::after {
+    position: absolute;
+    top: -1px;
+    width: 9px;
+    height: 15px;
+    border-radius: 3px;
+    background: linear-gradient(#b48553, #6c4222);
+    content: "";
+  }
+  .scroll-roll::before {
+    left: -6px;
+  }
+  .scroll-roll::after {
+    right: -6px;
+  }
+  .scroll-paper {
+    width: calc(100% - 1.25rem);
+    padding: 0.95rem 1.2rem 1.05rem;
+    background:
+      radial-gradient(90% 60% at 50% 0%, rgb(255 214 150 / 0.35), transparent 70%),
+      linear-gradient(#fbf3e3, #f0e2c8);
+    color: var(--color-paper-ink);
+    font-family: var(--font-hand);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    box-shadow:
+      inset 0 9px 10px -9px rgb(90 50 10 / 0.4),
+      inset 0 -9px 10px -9px rgb(90 50 10 / 0.35);
+  }
+  @media (min-width: 768px) {
+    .lantern {
+      --ly: 15svh;
+      --gw: min(40vw, 27rem);
+      --lw: calc(7.25rem * var(--lscale, 1));
+    }
+    .lantern:nth-child(odd) {
+      --lx: 33%;
+    }
+    .lantern:nth-child(even) {
+      --lx: 67%;
+    }
+    .scroll-paper {
+      font-size: 1.25rem;
+      padding: 1.1rem 1.5rem 1.2rem;
+    }
+  }
+  @media (min-width: 1200px) {
+    .lantern {
+      --ly: 17svh;
+      --gw: min(34vw, 31rem);
+      --lw: calc(8.75rem * var(--lscale, 1));
+    }
+    .scroll-paper {
+      font-size: 1.4rem;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .lantern {
+      --ly: 3.75rem;
+      --gw: min(62vw, 30rem);
+      --lw: calc(3.6rem * var(--lscale, 1));
+    }
+    .lantern:nth-child(odd),
+    .lantern:nth-child(even) {
+      --lx: 50%;
+    }
+    .lantern-scroll {
+      margin-top: 0.75rem;
+    }
+    .scroll-paper {
+      padding: 0.6rem 1rem 0.7rem;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lantern-scene {
+      height: auto;
+      padding: 6rem 1.25rem 4rem;
+    }
+    .lantern-list {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3rem;
+    }
+    .lantern {
+      position: static;
+      margin: 0;
+    }
+    .lantern-halo,
+    .lantern-inner,
+    .lantern-flame {
+      animation: none;
+    }
+  }
+
+  /* Lanterns that stay in the sky until dawn (Sky.jsx paints their opacity). */
+  .sky-lantern {
+    position: absolute;
+    width: 0;
+    height: 0;
+    translate: none;
+  }
+  .sky-lantern-halo,
+  .sky-lantern-core {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .sky-lantern-halo {
+    left: -24px;
+    top: -24px;
+    width: 48px;
+    height: 48px;
+    background: radial-gradient(closest-side, rgb(255 196 112 / 0.5), rgb(255 170 80 / 0.14) 50%, rgb(255 170 80 / 0) 100%);
+    animation: lantern-glow var(--flicker, 2.4s) ease-in-out infinite alternate;
+  }
+  .sky-lantern-core {
+    left: -5px;
+    top: -7px;
+    width: 10px;
+    height: 14px;
+    border-radius: 45% 45% 35% 35%;
+    background: radial-gradient(circle at 50% 75%, #fff2c6, #f6ad4d 60%, #d9702c);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sky-lantern-halo {
+      animation: none;
+    }
+  }
+}

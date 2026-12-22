@@ -107,15 +107,11 @@ test.describe("scenes and heights", () => {
     const s = story("default");
     expect(ids(s)).toEqual(["gate", "name", "photos", "lanterns", "letter", "candle", "garden"]);
     const h = Object.fromEntries(s.scenes.map((scene) => [scene.id, scene.heightSvh]));
-    expect(h).toMatchObject({ gate: 150, name: 350, photos: 100 + 8 * 55, lanterns: 100 + 5 * 45, candle: 400, garden: 300 });
+    // The middle scenes' heights come from lib/pacing.js (tested in pacing.spec.js).
+    expect(h).toMatchObject({ gate: 150, name: 350, photos: 100 + 8 * 60, candle: 400, garden: 300 });
+    expect(h.lanterns).toBeGreaterThan(700);
     expect(h.letter).toBeGreaterThanOrEqual(250);
-    expect(h.letter).toBeLessThanOrEqual(700);
-  });
-
-  test("photo heights clamp for 1 and 15 photos", () => {
-    expect(story("one-photo").scenes.find((x) => x.id === "photos").heightSvh).toBe(250);
-    // 15 × 55 = 825 is over the 800 cap.
-    expect(story("fifteen-photos").scenes.find((x) => x.id === "photos").heightSvh).toBe(900);
+    expect(h.letter).toBeLessThanOrEqual(860);
   });
 
   test("skipped scenes fold into the previous one, so the clock never jumps", () => {
@@ -194,7 +190,7 @@ test.describe("scroll ↔ story time", () => {
     const rects = rectsFor(scenes, STAGE, true);
     const metrics = metricsFromRects(rects, scenes, STAGE, true);
     const total = rects.at(-1).top + rects.at(-1).height;
-    const k = (total - STAGE) / total;
+    const k = Math.floor(total - STAGE) / total; // the browser stops on a whole pixel
     metrics.forEach((m, i) => {
       expect(m.sectionTop).toBe(rects[i].top);
       expect(m.top).toBeCloseTo(rects[i].top * k, 6);
@@ -208,9 +204,9 @@ test.describe("scroll ↔ story time", () => {
     const rects = rectsFor(scenes, STAGE, false);
     const lvh = STAGE + 80;
     const metrics = metricsFromRects(rects, scenes, STAGE, false, lvh);
-    const maxScroll = rects.at(-1).top + rects.at(-1).height - lvh;
+    const maxScroll = Math.floor(rects.at(-1).top + rects.at(-1).height - lvh);
     expect(minuteAt(maxScroll, metrics)).toBeCloseTo(MINUTE.end, 6);
-    expect(metrics.at(-1).activeLength).toBe(rects.at(-1).height - lvh);
+    expect(metrics.at(-1).activeLength).toBeCloseTo(maxScroll - rects.at(-1).top, 6);
   });
 
   test("the last scene's timeline ends at the true bottom, like the clock", () => {
@@ -220,8 +216,9 @@ test.describe("scroll ↔ story time", () => {
       const metrics = metricsFromRects(rects, scenes, STAGE, false, lvh);
       const last = rects.at(-1);
       const length = sceneScrollLength(last.height, STAGE, lvh, true);
-      // The timeline and the clock finish at the same scroll position...
-      expect(length).toBeCloseTo(metrics.at(-1).activeLength, 6);
+      // The timeline and the clock finish at the same scroll position (within
+      // the pixel the browser rounds the page to)...
+      expect(Math.abs(length - metrics.at(-1).activeLength)).toBeLessThan(1);
       // ...which is reachable with the address bar shown or hidden.
       expect(last.top + length).toBeLessThanOrEqual(last.top + last.height - lvh + 1e-6);
     }

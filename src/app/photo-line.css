@@ -1,0 +1,211 @@
+/* Scene 3, the photo line (the full view of a print is in lightbox.css). Default styles are
+   the finished state (prints developed, bulbs lit); the scene's timeline sets
+   its own start state. Animated: transform, opacity, clip-path, SVG stroke. */
+
+@layer components {
+  /* ---------- Photo line ---------- */
+  .photo-scene {
+    position: relative;
+    height: 100%;
+    --line-y: 21svh;
+    --gap: 15vw;
+  }
+  .photo-track {
+    position: absolute;
+    left: 0;
+    top: var(--line-y);
+    width: max-content;
+  }
+  .photo-string {
+    position: absolute;
+    top: -24px;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .photo-string path {
+    fill: none;
+    stroke: #e4d6bc;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+  .photo-prints {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .print-item {
+    position: relative;
+    padding-top: 9px;
+    --ph: min(46svh, calc(82vw / var(--a)));
+  }
+  .print-peg {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    z-index: 2;
+    width: 11px;
+    height: 29px;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+  .print {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0.5rem 0;
+    border-radius: 2px;
+    background: #f6efe2;
+    color: var(--color-paper-ink);
+    box-shadow:
+      0 14px 28px rgb(2 4 14 / 0.42),
+      0 2px 4px rgb(2 4 14 / 0.3);
+    transform-origin: 50% -6px;
+    cursor: zoom-in;
+  }
+  .print:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 5px;
+  }
+  .print-photo {
+    position: relative;
+    display: block;
+    height: var(--ph);
+    aspect-ratio: var(--a);
+    overflow: hidden;
+    isolation: isolate;
+    background: #ebe2d2;
+  }
+  .print-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+  }
+  /* Developing: cream blank, then a warm monochrome (the photo's own light and
+     dark under a sepia colour), then full colour. Both fade by opacity. */
+  .print-tone,
+  .print-blank,
+  .print-wait {
+    position: absolute;
+    inset: 0;
+  }
+  .print-tone {
+    background: #a08d76;
+    mix-blend-mode: color;
+    opacity: 0;
+  }
+  .print-blank,
+  .print-wait {
+    background:
+      radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.35), transparent 60%),
+      linear-gradient(160deg, #eee5d4, #e2d6c1);
+  }
+  .print-blank {
+    opacity: 0;
+  }
+  .print-wait {
+    transition: opacity 1.2s var(--ease-ink);
+  }
+  [data-state="ready"] .print-wait {
+    opacity: 0;
+  }
+  .print-caption {
+    display: block;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.15rem 0.7rem;
+    font-family: var(--font-hand);
+    font-size: 1rem;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+    contain: inline-size; /* wraps inside the photo's width */
+  }
+  .photo-bulb {
+    position: absolute;
+    width: 16px;
+    height: 26px;
+    translate: -50% -2px;
+    pointer-events: none;
+  }
+  .bulb-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .bulb-halo {
+    position: absolute;
+    left: 50%;
+    top: 62%;
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 214 140 / 0.55) 0%, rgb(255 190 110 / 0.16) 34%, rgb(255 190 110 / 0) 68%);
+  }
+  @media (min-width: 768px) {
+    .photo-scene {
+      --line-y: 19svh;
+      --gap: 6vw;
+    }
+    .print-item {
+      --ph: min(55svh, calc(40vw / var(--a)));
+    }
+    .print {
+      padding: 0.7rem 0.7rem 0;
+    }
+    .print-caption {
+      font-size: 1.2rem;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .photo-scene {
+      --line-y: 14svh;
+      --gap: 6vw;
+    }
+    .print-item {
+      --ph: min(46svh, calc(34vw / var(--a)));
+    }
+    .print {
+      padding: 0.4rem 0.4rem 0;
+    }
+    .print-caption {
+      min-height: 2rem;
+      padding-bottom: 0.4rem;
+      font-size: 0.875rem;
+      line-height: 1.25;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .photo-scene {
+      height: auto;
+      padding: 6rem 1.25rem 4rem;
+    }
+    .photo-track {
+      position: static;
+      width: auto;
+    }
+    .photo-string,
+    .photo-bulb {
+      display: none;
+    }
+    .photo-prints {
+      flex-direction: column;
+      align-items: center;
+      gap: 3.5rem;
+    }
+    .print-item {
+      --ph: auto;
+    }
+    .print-photo {
+      width: min(80vw, 26rem, calc(68svh * var(--a)));
+      height: auto;
+    }
+  }
+}

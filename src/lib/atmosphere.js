@@ -1,7 +1,9 @@
 // Things in the sky and the sound that follow story time but are not colour:
-// the background star field, the sun and the music level. Pure, so unit-tested.
+// the background star field, the sun, the lantern lights and the music level.
+// Pure, so unit-tested.
 
-import { MINUTE } from "@/lib/story";
+import { MINUTE, interpolateKeys } from "@/lib/story";
+import { lanternPlan } from "@/lib/pacing";
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -36,6 +38,40 @@ export function sunRimAt(minute) {
 /** How warm (low, red) the sun looks: 1 at the horizon, 0 once it is up. */
 export function sunWarmthAt(minute) {
   return 1 - clamp01((minute - MINUTE.garden) / 18);
+}
+
+// Where each lantern settles once it has floated away: share of the width and
+// of the small viewport height. Upper sky, clear of the clock and sound button.
+export const LANTERN_SPOTS = [
+  [0.3, 0.17], [0.69, 0.13], [0.15, 0.27], [0.85, 0.24], [0.5, 0.11],
+  [0.61, 0.29], [0.38, 0.3], [0.22, 0.12], [0.77, 0.34], [0.92, 0.15],
+];
+
+/**
+ * The lanterns that stay in the sky until dawn, one per reason: where each
+ * settles and the story minutes over which it takes over from the scene's own
+ * lantern (the second half of its float). Empty when the scene is skipped.
+ */
+export function lanternLights(story, reasons) {
+  const scene = story.scenes.find((s) => s.id === "lanterns");
+  if (!scene) return [];
+  return lanternPlan(reasons).lanterns.map((lantern, i) => {
+    const [a, b] = lantern.float;
+    const [x, y] = LANTERN_SPOTS[i % LANTERN_SPOTS.length];
+    return { x, y, from: interpolateKeys(scene.keys, a + (b - a) * 0.5), to: interpolateKeys(scene.keys, b) };
+  });
+}
+
+/**
+ * A settled lantern's light: fading in as it arrives, slowly dimming and drifting
+ * higher through the small hours, then gone with the stars at dawn.
+ * Returns { opacity, lift } where lift is a share of the viewport height.
+ */
+export function lanternGlowAt(light, minute) {
+  if (minute <= light.from) return { opacity: 0, lift: 0 };
+  const arrive = smooth(clamp01((minute - light.from) / Math.max(0.01, light.to - light.from)));
+  const age = clamp01((minute - light.to) / Math.max(1, MINUTE.candle - light.to));
+  return { opacity: arrive * (1 - 0.35 * age) * starsAt(minute), lift: 0.035 * age };
 }
 
 const QUIET = 0.12; // about -18 dB: the flame is out and the night holds its breath

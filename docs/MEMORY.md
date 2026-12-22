@@ -4,9 +4,9 @@ Keep under 100 lines. Remove entries that no longer matter. Newest decisions at 
 
 ## Current phase
 
-**Phase 2 (The two peaks): built and proven, waiting for the user's OK** (commit only after approval; the user pushes). Phases 0 and 1 are committed and pushed.
+**Phase 3 (The middle): built and proven, waiting for the user's OK** (commit only after approval; the user pushes). Phases 0 to 2 are committed and pushed.
 
-Pacing at 390×844: normal demo 23.2 screens, 1 photo 20.3, 15 photos 26.8.
+Pacing (screens): demo 29.1 (Phase 2: 23.2), 1 photo 25.8, 15 photos 33.3, ten 140-character reasons 41.5, a 2,000-character letter 32.7. About 5 s a screen at a normal scroll.
 
 ## User answers
 
@@ -14,6 +14,7 @@ Pacing at 390×844: normal demo 23.2 screens, 1 photo 20.3, 15 photos 26.8.
 - **HEIC without an extra library** (native decode where possible, else Cloudinary converts).
 - Corrections A–D (after Phase 0) are in the docs: sky exactly `predawn` until 5:46; reduced motion uses content heights; the clock is hidden only in the text-free window; the long-name plan (`docs/DESIGN.md` §6, scene 2).
 - Phase 2: demo photos may be free-licence stock JPEGs (no faces, brands or readable signs). `.env.local` exists but is not needed until Phase 4: never open or print it.
+- Phase 3 corrections: **A** sender `start` = gate + signed letter, `end` = unsigned letter, name first in the garden, `never` = nowhere. **B** every reason open and still long enough to read 140 characters at a normal scroll; make the scene longer if needed.
 
 ## Setup facts
 
@@ -29,7 +30,7 @@ Pacing at 390×844: normal demo 23.2 screens, 1 photo 20.3, 15 photos 26.8.
 - **The clock runs from a scene's start to the next present scene's start**, so skipped scenes fold into the previous one and the clock never jumps.
 - **The dawn segment always exists.** With the candle off it becomes a 200 svh text-free "dawn bridge", because no text is allowed between `predawn` and `rose`.
 - **A candle tap drives the scroll** (quick scroll to the flame-out point, 1 s of darkness, then 6 s into the garden), so scroll remains the only thing that moves time, and any touch cancels it.
-- **Demo variants** at `/w/demo/[variant]`, all made up, so every test case runs without a database. `locked` takes `?at=<ms>` (demo only). Phase 2 added `age-hidden`, `older` (31 flowers), `theme-rose`, `theme-jasmine`, `no-reply`.
+- **Demo variants** at `/w/demo/[variant]`, all made up, so every test case runs without a database. `locked` takes `?at=<ms>` (demo only). Long test texts live in `src/data/demo-texts.js`.
 - **Live preview runs in an iframe** (`/create/preview`, postMessage, same origin), because the wish owns the window's scroll and ScrollTriggers.
 - **One creator per deployment.** Edit URLs use the Mongo `_id`, never the share slug.
 - **Session:** HMAC-signed cookie with `node:crypto`. Passcode attempts counted in MongoDB with a TTL index (serverless-safe).
@@ -49,7 +50,13 @@ Pacing at 390×844: normal demo 23.2 screens, 1 photo 20.3, 15 photos 26.8.
 - **Name stars:** `densityScale` shrinks the name until a star step ≤ max radius ÷ 0.66 (phone 2.4 px, desktop 3.2 px); readability IoU ≥ 0.55 with per-star radii; a faint drawn name (alpha ≤ 0.2) behind. A resting cursor stops pushing after 0.7 s; a finger pushes while it touches.
 - **Sun:** the rim comes up from 6:00 to 6:10 (on the horizon at candle 100%), then it climbs to 6:40. On portrait screens it stops 54% down, in the open band above the hills, never behind the garden words.
 - **Dawn cake:** the lit cake fades out under a separate backlit silhouette (warm darks, lighter frosting so the drips show, slim plate, rim light), because a greyed or flat copy read as cardboard or a top hat.
-- **Tests:** Playwright projects `unit`, `e2e` (Chromium) and `e2e-webkit` (Desktop Safari: every story spec; the screenshot tours, `showcase` and `perf` are Chromium only). Test hook `window.__midnight`: `snapshot()` (with `auto`), `yFor`, `metrics`, `sound()`, `particles()`, `probe(name)`. Output goes to `screenshots/` (git-ignored); Phase 2 shots, sheets and `demo-phone.webm` are in `screenshots/phase2/`.
+- **Tests:** Playwright projects `unit`, `e2e` (Chromium), `e2e-webkit` (Desktop Safari; not the screenshot tours) and `perf` (4x CPU, waits for both story projects and runs alone; `npm run test:perf`). Test hook `window.__midnight`: `snapshot()`, `yFor`, `metrics`, `sound()`, `particles()`, `probe(name)` (photos, lanterns, letter, name). Output in `screenshots/phaseN/` (git-ignored).
+- **Reading model and plans (Phase 3):** `src/lib/pacing.js` (one screen per 5 s, 24 characters a second + 0.5 s) gives the photo, lantern and letter plans; both the section heights and the timeline beats come from them. Only one reason is ever open.
+- **Every scene timeline is padded to duration 1** (`useSceneTimeline`), or a timeline ending early is stretched over the scroll. `metricsFromRects` floors `maxScroll`: fractional section heights left the clock at 6:39.
+- **Lantern lights belong to the sky** (`lanternLights`, `lanternGlowAt` in `atmosphere.js`), so they reverse exactly; the flying lantern hands over in the second half of its float and drops its scroll first.
+- **Photos:** two load with the page, three more before the scene, three ahead of each print; a print develops only once loaded (`.print-wait`). The full view is a native `<dialog>` that grows from the print and uncrops; on close it sets `data-returning` so the focus return does not scroll.
+- **Letter:** SplitText lines with length-weighted ink; a page that fits is centred (`--sheet-shift`, set on measure only); a shadow follows below the reading line; the lamp switches on as the scene starts.
+- **Joins:** whatever shows at a scene's 0% rides in with the stage during the hand-off, so start states are dark or empty (lamp, cake, vignette, lanterns below).
 
 ## Known problems and watch-outs
 
@@ -59,7 +66,7 @@ Pacing at 390×844: normal demo 23.2 screens, 1 photo 20.3, 15 photos 26.8.
 - The Stop hook uses `${CLAUDE_PROJECT_DIR}`. On Windows this needs Claude Code's Git Bash shell. It is untested on Windows.
 - Playwright cannot model the phone address bar or the iPhone silent switch. A real phone check is still needed (list in the Phase 2 report).
 - The gate tap's first frame is about 100 ms at normal speed in headless Chromium, mostly `new AudioContext()` (fake audio device). Check on a real phone.
-- Playwright videos have no sound, and its ffmpeg only writes WebM.
+- Playwright videos have no sound and are WebM at viewport size (390×844 looks soft on a phone). `node scripts/webm-to-mp4.mjs in.webm out.mp4` makes an H.264 MP4 with the installed Google Chrome (real time), then `avconvert`.
 
 ## Mistakes not to repeat
 
@@ -73,7 +80,10 @@ Pacing at 390×844: normal demo 23.2 screens, 1 photo 20.3, 15 photos 26.8.
 - Safari rounds a fractional scroll target down: round auto-scroll targets up (`Math.ceil`), or the sunrise stops a pixel short of the garden.
 - Kill the old `next start` on port 3210 (its PID from `lsof`) before rebuilding, or the tests hit the stale server.
 - A Playwright `recordVideo` size must equal the viewport, or the page fills only a corner of a grey frame.
+- Playwright's `locator.click()` scrolls an element inside a sticky stage even when it is fully on screen: tap with `page.mouse` at its box when the scroll position matters.
+- A CSS animation on `opacity` (lamp hum) beats GSAP's inline opacity: tween a wrapper instead.
+- Safari's Tab skips buttons; WebKit tests press Option+Tab (`nextKey()` in the helpers).
 
 ## Next step
 
-Phase 3 (the middle scenes: photo line, lanterns, letter), when the user asks for it.
+Phase 4 (real data: MongoDB, passcode, creator form, uploads, live preview, publish, unlock time, edit and delete), when the user asks for it.

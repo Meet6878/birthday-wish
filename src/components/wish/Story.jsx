@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLenis } from "lenis/react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { buildStory, formatClock, metricsFromRects, minuteAt, positionAt, scrollForPosition, textModeAt } from "@/lib/story";
-import { musicLevelAt } from "@/lib/atmosphere";
+import { lanternLights, musicLevelAt } from "@/lib/atmosphere";
 import { createSound } from "@/lib/audio";
 import { THEMES } from "@/data/themes";
 import Sky, { createSkyPainter } from "@/components/wish/Sky";
@@ -41,6 +41,7 @@ export default function Story({ wish }) {
   const clockRef = useRef(null);
   const live = useRef({ gateOpen: false, metrics: [], minute: 0, paint: null, probes: new Map() });
   const story = useMemo(() => buildStory(wish), [wish]);
+  const lights = useMemo(() => lanternLights(story, wish.reasons), [story, wish.reasons]);
   const sound = useMemo(() => createSound(wish.music), [wish.music]);
   const particles = useMemo(() => createParticleEngine(), []);
   const [gateOpen, setGateOpen] = useState(false);
@@ -93,7 +94,7 @@ export default function Story({ wish }) {
     () => {
       const root = rootRef.current;
       const sections = [...root.querySelectorAll("[data-scene]")];
-      const paintSky = createSkyPainter(skyRef.current);
+      const paintSky = createSkyPainter(skyRef.current, lights);
       let lastText = "";
       let lastClock = "";
       let pos = { index: 0, id: "gate", local: 0, handoff: 0 };
@@ -192,7 +193,7 @@ export default function Story({ wish }) {
         removeHook();
       };
     },
-    { scope: rootRef, dependencies: [story] },
+    { scope: rootRef, dependencies: [story, lights] },
   );
 
   // Called synchronously from the gate tap: the only place sound may start.
@@ -212,6 +213,17 @@ export default function Story({ wish }) {
     const l = live.current.lenis;
     if (l && !prefersReduced()) l.scrollTo(target.sectionTop, { duration, easing: easeHeavy, force: true });
     else window.scrollTo(0, target.sectionTop);
+  }, []);
+
+  // A short scroll to a point inside a scene (a lantern's open point, a print's
+  // rest), for taps and keyboard focus. Scroll stays the only thing that moves time.
+  const scrollToLocal = useCallback((id, local, { duration = 1 } = {}) => {
+    const { metrics, lenis: l } = live.current;
+    const index = metrics.findIndex((m) => m.id === id);
+    if (index < 0) return;
+    const y = Math.ceil(scrollForPosition({ index, local, handoff: 0 }, metrics));
+    if (l && !prefersReduced()) l.scrollTo(y, { duration, easing: easeHeavy, force: true });
+    else window.scrollTo(0, y);
   }, []);
 
   // Tap, hold or blow on the candle. Returns false when there is nothing to do.
@@ -241,14 +253,14 @@ export default function Story({ wish }) {
   }, []);
 
   const context = useMemo(
-    () => ({ gateOpen, openGate, scrollToScene, autoSunrise, sound, particles, registerProbe }),
-    [gateOpen, openGate, scrollToScene, autoSunrise, sound, particles, registerProbe],
+    () => ({ gateOpen, openGate, scrollToScene, scrollToLocal, autoSunrise, sound, particles, registerProbe }),
+    [gateOpen, openGate, scrollToScene, scrollToLocal, autoSunrise, sound, particles, registerProbe],
   );
   const theme = THEMES[wish.theme];
 
   return (
     <StoryContext value={context}>
-      <Sky ref={skyRef} />
+      <Sky ref={skyRef} lights={lights} />
       <ParticleCanvas engine={particles} />
       <div
         ref={rootRef}

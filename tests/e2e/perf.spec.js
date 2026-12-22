@@ -1,6 +1,7 @@
 // 4x CPU slowdown (Chromium only: it goes through the DevTools protocol).
 // Frame times while she taps the gate, scrolls through the two peaks and
-// watches the sunrise, plus layout shift and the largest paint on load.
+// watches the sunrise, plus layout shift and the largest paint on load; and
+// through the middle scenes with 15 photos.
 // Headless Chromium draws without a GPU, so a real phone does better than
 // this; the limits are generous and the numbers are printed so changes show.
 import { test, expect, openStory, settle, snapshot, yFor } from "./helpers.js";
@@ -94,4 +95,37 @@ test("4x CPU: the peaks stay smooth enough, nothing shifts, and the first paint 
   }
   // The sunrise still arrives in the garden with the clock running.
   expect((await snapshot(page)).scene).toBe("garden");
+});
+
+test("4x CPU: 15 photos, the lanterns and the letter scroll smoothly", async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: RATE });
+  await openStory(page, "/w/demo/fifteen-photos");
+  await page.mouse.move(195, 420);
+  await page.locator('[data-scene="gate"] button').click();
+  await page.waitForTimeout(1500);
+  const report = {};
+  const from = async (id, local) => {
+    await page.evaluate((y) => window.scrollTo(0, y), await yFor(page, id, local));
+    await settle(page, 30);
+    await page.waitForTimeout(600);
+  };
+  await from("photos", 0);
+  report.photoScroll = await frames(page, async () => wheelTo(page, await yFor(page, "photos", 0.6)));
+  await from("lanterns", 0);
+  report.lanternScroll = await frames(page, async () => wheelTo(page, await yFor(page, "lanterns", 0.35)));
+  await from("letter", 0.1);
+  report.letterScroll = await frames(page, async () => wheelTo(page, await yFor(page, "letter", 0.6)));
+
+  console.log(JSON.stringify({ cpu: `${RATE}x`, ...report }));
+  for (const [name, r] of Object.entries(report)) {
+    expect(r.median, `${name} median frame`).toBeLessThanOrEqual(50);
+    expect(r.p95, `${name} 95th-percentile frame`).toBeLessThanOrEqual(150);
+  }
+  // Every photo she passed developed, and none before it loaded.
+  const { prints } = await page.evaluate(() => window.__midnight.probe("photos"));
+  for (const print of prints.slice(0, 8)) {
+    expect(print.state).toBe("ready");
+    expect(print.blank).toBe(0);
+  }
 });

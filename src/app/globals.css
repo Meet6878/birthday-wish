@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 @import "./scenes.css";
+@import "./photo-line.css";
+@import "./lightbox.css";
+@import "./lanterns.css";
+@import "./letter.css";
 
 /* Design tokens: docs/DESIGN.md. Colours are fixed; fonts come from next/font. */
 @theme {

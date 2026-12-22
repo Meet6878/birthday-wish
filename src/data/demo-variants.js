@@ -1,7 +1,8 @@
 // Test variants of the demo, served at /w/demo/[variant]. Made-up data only.
 // They let every test case (including the locked page) run without a database.
 
-import { DEMO_WISH, DEMO_LIBRARY } from "@/data/demo-wish";
+import { DEMO_WISH, DEMO_LIBRARY, DEMO_PHOTOS } from "@/data/demo-wish";
+import { HINDI, LONG_LETTER, LONG_REASONS, SHORT_LETTER } from "@/data/demo-texts";
 
 const ALL_ON = { photos: true, lanterns: true, letter: true, candle: true };
 
@@ -9,10 +10,25 @@ const ALL_ON = { photos: true, lanterns: true, letter: true, candle: true };
 const FIFTEEN = Object.values(DEMO_LIBRARY);
 
 const VARIANTS = {
-  hindi: { name: "अनन्या", nickname: "" },
+  hindi: {
+    name: "अनन्या",
+    nickname: "",
+    gateLine: HINDI.gateLine,
+    photos: DEMO_PHOTOS.map((p, i) => ({ ...p, caption: HINDI.captions[i] })),
+    reasons: HINDI.reasons,
+    letter: HINDI.letter,
+    finalMessage: HINDI.finalMessage,
+  },
   "long-name": { name: "Alexandrina Victoria Seraphina Montclair", nickname: "" },
   "one-photo": { photos: [DEMO_LIBRARY.goldenField] },
+  "two-photos": { photos: [DEMO_LIBRARY.openBook, DEMO_LIBRARY.warmHands] },
   "fifteen-photos": { photos: FIFTEEN },
+  "no-captions": { photos: DEMO_PHOTOS.map((p) => ({ ...p, caption: "", date: "" })) },
+  "long-reasons": { reasons: LONG_REASONS },
+  "short-letter": { letter: SHORT_LETTER },
+  "long-letter": { letter: LONG_LETTER },
+  "sender-start": { revealSender: "start" },
+  "sender-never": { revealSender: "never" },
   empty: { reasons: [], letter: "", showAge: false },
   "no-reasons": { reasons: [] },
   "no-letter": { letter: "" },

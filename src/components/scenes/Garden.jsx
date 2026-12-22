@@ -2,7 +2,7 @@
 // Scene 7, 6:10 AM. The sun climbs (the sky does that, keyed to story time);
 // one flower per year opens in a wave from left to right (each stem draws, the
 // bud swells, the petals unfold); then the final message inks in word by word,
-// the sender signs, and the buttons arrive: reply on WhatsApp, watch again.
+// the sender signs (only when the name was kept for the end), and the buttons arrive: reply on WhatsApp, watch again.
 // Everything has finished by 0.86, and this scene's timeline ends at the true
 // bottom of the page (useSceneTimeline), so the bottom is always the ending.
 
@@ -12,6 +12,7 @@ import { addStagger, useSceneTimeline } from "@/components/wish/useSceneTimeline
 import { useStory } from "@/components/wish/StoryContext";
 import Words from "@/components/wish/Words";
 import Field from "@/components/scenes/garden/Field";
+import { senderShownIn } from "@/lib/sender";
 
 const WAVE_START = 0.04;
 const WAVE_SPREAD = 0.26;
@@ -68,7 +69,7 @@ export default function Garden({ scene, wish }) {
           >
             <Words text={wish.finalMessage} mark="message" />
           </p>
-          {wish.sender?.at === "end" ? (
+          {senderShownIn(wish, "garden") ? (
             <p data-ending className="font-hand text-letter" dir="auto">
               {wish.copy.senderSign}
             </p>

@@ -58,20 +58,22 @@ test.describe("reduced motion", () => {
       expect(h.section, h.id).toBeLessThanOrEqual(Math.max(844, h.content) + 1);
       expect(h.section, h.id).toBeGreaterThanOrEqual(844);
     }
+    // No empty scrolling: the eight prints, five reasons and the letter, then the rest.
     const total = heights.reduce((sum, h) => sum + h.section, 0);
-    expect(total / 844, "screens in reduced motion").toBeLessThan(12);
+    expect(total / 844, "screens in reduced motion").toBeLessThan(18);
 
-    // Complete picture: every progress bar full, nothing faded, nothing clipped.
-    const progress = await page.$$eval("[data-progress]", (bars) => bars.map((b) => getComputedStyle(b).transform));
-    expect(progress.every((t) => t === "none")).toBe(true);
-    const faded = await page.$$eval("[data-reason], [data-paper], [data-flower], [data-bloom], [data-petals], [data-word], [data-ending], [data-name]", (els) =>
-      els.filter((el) => getComputedStyle(el).opacity !== "1" || getComputedStyle(el).transform !== "none").length,
+    // Complete picture: prints developed, every scroll open, the letter whole,
+    // nothing faded, moved or clipped.
+    const faded = await page.$$eval(
+      "[data-reason], [data-paper], [data-scroll], [data-lantern], [data-print-swing], [data-sheet], [data-lamp], [data-lamp-on], [data-flower], [data-bloom], [data-petals], [data-word], [data-ending], [data-name]",
+      (els) => els.filter((el) => getComputedStyle(el).opacity !== "1" || getComputedStyle(el).transform !== "none").length,
     );
     expect(faded).toBe(0);
-    const clipped = await page.$$eval("[data-viewport]", (els) =>
-      els.filter((el) => el.querySelector("[data-slide]").offsetHeight > el.clientHeight + 1).length,
-    );
+    const undeveloped = await page.$$eval("[data-blank], [data-tone], [data-dusk]", (els) => els.filter((el) => getComputedStyle(el).opacity !== "0").length);
+    expect(undeveloped).toBe(0);
+    const clipped = await page.$$eval("[data-paper], [data-sheet], .ink-line", (els) => els.filter((el) => getComputedStyle(el).clipPath !== "none").length);
     expect(clipped).toBe(0);
+    expect(await page.locator(".ink-line").count(), "no line splitting without motion").toBe(0);
 
     await openGate(page);
     await page.mouse.move(195, 400);

@@ -12,6 +12,7 @@ import { addStagger, useSceneTimeline } from "@/components/wish/useSceneTimeline
 import { useStory } from "@/components/wish/StoryContext";
 import { REDUCED_MOTION } from "@/components/wish/useReducedMotion";
 import FlipClock from "@/components/scenes/gate/FlipClock";
+import { senderShownIn } from "@/lib/sender";
 
 export default function Gate({ scene, wish }) {
   const ref = useRef(null);
@@ -101,7 +102,7 @@ export default function Gate({ scene, wish }) {
           <span data-gate-fade className="block max-w-[22rem] text-body text-balance opacity-90 md:max-w-[30rem] md:text-xl" dir="auto">
             {wish.gateLine}
           </span>
-          {wish.sender?.at === "start" ? (
+          {senderShownIn(wish, "gate") ? (
             <span data-gate-fade className="block font-hand text-base opacity-80" dir="auto">
               {wish.copy.senderFrom}
             </span>

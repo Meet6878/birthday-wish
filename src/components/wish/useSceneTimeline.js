@@ -10,7 +10,10 @@ const largestViewport = () => document.querySelector(".sky")?.offsetHeight || wi
  * stuck (the same active length the clock uses). Skipped entirely in reduced
  * motion, so the markup's default (complete) state is what she sees. The last
  * scene ends at the true bottom of the page (sceneScrollLength in lib/story).
- * build(tl, { section, stage }) adds tweens; selectors are scoped to scopeRef.
+ * build(tl, { section, stage }) adds tweens at positions 0..1 (shares of the
+ * scene's scroll) and may return a cleanup; selectors are scoped to scopeRef. The timeline is padded to
+ * exactly 1, so a scene that finishes early keeps its still beat instead of
+ * being stretched to the end of its scroll.
  */
 export function useSceneTimeline(scopeRef, build) {
   useGSAP(
@@ -31,7 +34,9 @@ export function useSceneTimeline(scopeRef, build) {
             invalidateOnRefresh: true,
           },
         });
-        build(tl, { section, stage });
+        const cleanup = build(tl, { section, stage });
+        tl.set({}, {}, 1);
+        return cleanup;
       });
       return () => mm.revert();
     },

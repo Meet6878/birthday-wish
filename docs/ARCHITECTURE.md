@@ -10,7 +10,8 @@ Rule homes: code style and git in `.claude/rules/general.md`; animation in `.cla
 src/
   app/
     layout.js                 fonts (Rozha One, Mukta, Kalam), <html>, base metadata
-    globals.css               @theme tokens (docs/DESIGN.md), base styles, Lenis CSS
+    globals.css               @theme tokens (docs/DESIGN.md), base styles, Lenis CSS; imports
+                              scenes.css, photo-line.css, lightbox.css, lanterns.css and letter.css
     page.js                   /  landing: the idea, "see the demo", "create a wish"
     not-found.js              shared "not found" (also used for drafts and unpublished wishes)
     robots.js                 disallow /w/ and /create
@@ -19,7 +20,9 @@ src/
       opengraph-image.js      static generated night-sky preview (no wish data)
       demo/page.js            /w/demo (no database, no keys)
       demo/[variant]/page.js  /w/demo/hindi, /long-name, /one-photo, /fifteen-photos, /empty, /locked,
-                              /age-hidden, /older, /theme-rose, /theme-jasmine, /no-reply, …
+                              /age-hidden, /older, /theme-rose, /theme-jasmine, /no-reply,
+                              /two-photos, /no-captions, /long-reasons, /short-letter,
+                              /long-letter, /sender-start, /sender-never, …
       [slug]/page.js          /w/[slug]
     create/
       layout.js               noindex; shows SetupMessage when env vars are missing
@@ -35,17 +38,21 @@ src/
                               StarField (drawn once) and the sun, StoryClock, SoundButton,
                               ParticleCanvas + particle-engine.js (one canvas, one ticker loop),
                               Words, auto-sunrise.js (candle tap → garden), test-hook.js,
-                              SceneSection, Lightbox
+                              SceneSection, useSceneTimeline (one scrubbed timeline per scene)
     scenes/                   Locked, Gate, NameInStars, PhotoLine, Lanterns, Letter, Candle, Garden;
                               helpers per scene in gate/ (FlipClock), name/ (useNameStars),
+                              photos/ (Print, Lightbox, photo-timeline, line-geometry, swing),
+                              lanterns/ (lantern-timeline), letter/ (letter-timeline),
                               candle/ (useBlowDetector, DawnBridge), garden/ (Field)
     art/                      shared SVG pieces: Cake (with flame and dawn silhouette), Flower
-                              (marigold, rose, jasmine); Phase 3 adds Bulb, Peg, Lantern, Lamp
+                              (marigold, rose, jasmine), Bulb, Peg, Lantern, DeskLamp
     creator/                  CreatorForm, steps/ (Her, Photos, Reasons, Letter, Finish),
                               PhotoUploader, LivePreview, PasscodeForm, SetupMessage
   data/
     demo-wish.js              made-up demo person, stock photos in public/demo/
     demo-variants.js          test variants derived from the demo (made-up data only)
+    demo-texts.js             made-up long texts for tests: 10 × 140-character reasons, a
+                              2,000-character letter, a 2-line letter, the Hindi demo
     default-copy.js           all default text, per relationship
     themes.js                 marigold, rose, jasmine: accent, ink, flower type
   lib/
@@ -53,7 +60,12 @@ src/
     story.js                  pure: present scenes, section heights, clock and sky mapping
     public-wish.js            pure: buildPublicWish(wish, nowMs), used by the server and the preview
     schema.js                 zod schemas shared by form and server
-    atmosphere.js             pure: stars, sun rim and climb, music level, all by story minute
+    atmosphere.js             pure: stars, sun rim and climb, music level, lantern lights in the
+                              sky, all by story minute
+    pacing.js                 pure: reading model and the middle scenes' plans (photo, lantern
+                              and letter beats), which set their section heights
+    sender.js                 pure: senderShownIn(wish, place), the revealSender rule
+    format.js                 pure: photo dates ("12 March 2026")
     audio.js                  Web Audio music box, uploaded-track player, iPhone silent switch
                               (the mic blow detector is scenes/candle/useBlowDetector.js)
     particles.js              pure: name-in-stars planning (sampling, caps, readability, motion)
@@ -67,8 +79,10 @@ src/
     Wish.js, LoginAttempt.js
 public/demo/                  free-licence demo photos (JPEG) and CREDITS.md
 scripts/check.mjs             npm run check
+scripts/webm-to-mp4.mjs       turns a Playwright WebM recording into an MP4 (uses the installed Google Chrome)
 tests/                        Playwright: unit/ (pure lib) and e2e/ (Chromium and WebKit; the
-                              screenshot tours, showcase video and 4x CPU test are Chromium only)
+                              screenshot tours, showcase video and the 4x CPU `perf` project,
+                              which runs alone after the others, are Chromium only)
 ```
 
 ## 2. Routes

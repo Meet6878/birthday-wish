@@ -53,6 +53,7 @@ test.describe("phone", () => {
     await openGate(page);
     for (const [id, local] of [
       ["photos", 0.5],
+      ["lanterns", 0.42],
       ["letter", 0.3],
       ["candle", 0.2],
     ]) {

@@ -52,10 +52,12 @@ function CandleScene({ scene, wish }) {
         if (out) mic.stop("done");
       }
     });
-    tl.fromTo(q("[data-cake]"), { y: 70, opacity: 0.2 }, { y: 0, opacity: 1, duration: 0.14, ease: "power2.out" }, 0);
-    tl.fromTo(q("[data-flame-glow]"), { opacity: 0.25 }, { opacity: 1, duration: 0.14 }, 0);
+    // From darkness, so nothing of the cake slides in with the stage during the hand-off.
+    tl.fromTo(q("[data-cake]"), { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.14, ease: "power2.out" }, 0);
+    tl.fromTo(q("[data-flame-glow]"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0);
     tl.fromTo(q("[data-candle-copy]"), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.1, ease: "power1.out" }, 0.03);
-    tl.fromTo(q("[data-vignette]"), { opacity: 0.3 }, { opacity: 0.9, duration: 0.2 }, 0.12);
+    // From 0, so the vignette's edge never shows while the stage slides in.
+    tl.fromTo(q("[data-vignette]"), { opacity: 0 }, { opacity: 0.9, duration: 0.32, ease: "sine.inOut" }, 0);
     // 45%: the flame leans and shrinks, as if from a breath; then it snuffs.
     const base = { transformOrigin: "50% 100%" }; // in from and to, or smoothOrigin shifts the flame
     tl.fromTo(q("[data-flame-scroll]"), { rotation: 0, scaleY: 1, scaleX: 1, ...base }, { rotation: -16, scaleY: 0.62, scaleX: 0.86, ...base, duration: 0.05, ease: "power2.in" }, 0.42);

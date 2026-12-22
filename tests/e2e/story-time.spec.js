@@ -90,7 +90,15 @@ test("each scene starts from its start state, also after a refresh", async ({ pa
   const check = async (label) => {
     for (const [scene, selector, prop, expected] of [
       ["name", '[data-word="happy"]', "opacity", 0],
-      ["lanterns", "[data-reason]", "opacity", 0.25],
+      ["photos", "[data-blank]", "opacity", 1],
+      ["photos", "[data-tone]", "opacity", 1],
+      ["photos", "[data-bulb-glow]", "opacity", 0],
+      ["lanterns", "[data-paper]", "clip", 1],
+      ["letter", "[data-sheet]", "opacity", 0],
+      ["letter", "[data-lamp]", "opacity", 0],
+      ["letter", "[data-lamp-on]", "opacity", 0],
+      ["candle", "[data-vignette]", "opacity", 0],
+      ["candle", "[data-cake]", "opacity", 0],
       ["garden", "[data-bloom]", "opacity", 0],
       ["garden", '[data-word="message"]', "opacity", 0],
       ["garden", "[data-ending]", "opacity", 0],
@@ -103,6 +111,7 @@ test("each scene starts from its start state, also after a refresh", async ({ pa
           els.map((el) => {
             const style = getComputedStyle(el);
             if (p === "opacity") return Number(style.opacity);
+            if (p === "clip") return style.clipPath.includes("100%") ? 1 : 0; // rolled up
             const m = style.transform.match(/matrix\(([^,]+)/);
             return m ? Number(m[1]) : 1;
           }),

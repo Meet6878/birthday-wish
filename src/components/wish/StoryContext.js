@@ -3,7 +3,8 @@ import { createContext, useContext } from "react";
 
 /**
  * Shared with every scene: { gateOpen, openGate(), scrollToScene(id, options),
- * autoSunrise(), sound, particles, registerProbe(name, read) }.
+ * scrollToLocal(id, local, options), autoSunrise(), sound, particles,
+ * registerProbe(name, read) }.
  */
 export const StoryContext = createContext(null);
 

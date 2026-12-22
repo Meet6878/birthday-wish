@@ -1,0 +1,109 @@
+/* The full view of a print (scenes/photos/Lightbox.jsx): a native <dialog>
+   that grows out of its print and uncrops. While it is open the page cannot
+   scroll underneath; closing returns her to the same place. */
+@layer components {
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    color: var(--color-text-light);
+    touch-action: none;
+    overscroll-behavior: contain;
+  }
+  .lightbox::backdrop {
+    background: transparent;
+  }
+  html:has(.lightbox[open]) {
+    overflow: hidden;
+  }
+  .lightbox-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(7 9 20 / 0.94);
+  }
+  .lightbox-figure {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    margin: 0;
+    padding: 4rem 1rem 2rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .lightbox-frame {
+    position: relative;
+    width: min(92vw, calc((100svh - 12rem) * var(--a)));
+    aspect-ratio: var(--a);
+    cursor: zoom-out;
+  }
+  .lightbox-img {
+    object-fit: contain;
+    user-select: none;
+  }
+  .lightbox-sharp {
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-ink);
+  }
+  .lightbox-sharp[data-sharp] {
+    opacity: 1;
+  }
+  .lightbox-words {
+    display: flex;
+    max-width: min(34rem, 90vw);
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    text-align: center;
+  }
+  .lightbox-caption {
+    font-family: var(--font-hand);
+    font-size: 1.2rem;
+    line-height: 1.4;
+  }
+  .lightbox-date {
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid rgb(244 237 224 / 0.28);
+    border-radius: 999px;
+    background: rgb(244 237 224 / 0.08);
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+  .lightbox-close:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .lightbox-figure {
+      padding: 1rem 4rem 0.75rem;
+      gap: 0.5rem;
+    }
+    .lightbox-frame {
+      width: min(80vw, calc((100svh - 5.5rem) * var(--a)));
+    }
+    .lightbox-caption {
+      font-size: 1rem;
+    }
+  }
+}
