@@ -32,6 +32,7 @@ import Garden from "@/components/scenes/Garden";
 
 const SCENES = { gate: Gate, name: NameInStars, photos: PhotoLine, lanterns: Lanterns, letter: Letter, candle: Candle, garden: Garden };
 const FLAME_OUT_LOCAL = 0.52; // just past the snuff (0.5), inside the dark hold
+const HILL_AT_SUN = 0.29; // the back hill's top under the sun, as a share of the field's height (garden/Field.jsx)
 const easeHeavy = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const prefersReduced = () => window.matchMedia(REDUCED_MOTION).matches;
 
@@ -102,6 +103,7 @@ export default function Story({ wish, preview = null }) {
       let frozen = false;
       let unfreezeTimer;
       let refreshes = 0;
+      let hillInStage = null;
 
       const measure = () => {
         const stageHeight = sections[0].querySelector(".scene-stage").offsetHeight;
@@ -111,6 +113,18 @@ export default function Story({ wish, preview = null }) {
           return { top: box.top + window.scrollY, height: box.height };
         });
         live.current.metrics = metricsFromRects(rects, story.scenes, stageHeight, prefersReduced(), largestViewport);
+        // Where the garden's back hill sits inside its stage, for the sun.
+        const field = root.querySelector('[data-scene="garden"] .garden-field');
+        const gardenStage = field?.closest(".scene-stage");
+        hillInStage = field ? field.getBoundingClientRect().top - gardenStage.getBoundingClientRect().top + field.offsetHeight * HILL_AT_SUN : null;
+      };
+      // The hill line on screen: the garden's stage rides up during the hand-off,
+      // then sticks (no sticky stage in reduced motion).
+      const horizonAt = (y) => {
+        const garden = live.current.metrics.find((m) => m.id === "garden");
+        if (!garden || hillInStage === null) return undefined;
+        const stageTop = garden.sectionTop - y;
+        return (prefersReduced() ? stageTop : Math.max(0, stageTop)) + hillInStage;
       };
 
       // Pure function of scroll position, so scrolling back reverses exactly.
@@ -122,7 +136,7 @@ export default function Story({ wish, preview = null }) {
         if (!frozen && !bigResize()) pos = positionAt(y, metrics);
         const minute = minuteAt(y, metrics);
         live.current.minute = minute;
-        paintSky(minute);
+        paintSky(minute, horizonAt(y));
         live.current.sound?.setLevel(musicLevelAt(minute));
         const text = textModeAt(minute);
         if (text !== lastText) root.dataset.text = lastText = text;

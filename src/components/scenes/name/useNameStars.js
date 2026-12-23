@@ -163,7 +163,9 @@ export function useNameStars(scopeRef, name, progressRef) {
         const draw = (engine, dt) => {
           const p = progressRef.current.p;
           const s = stage.getBoundingClientRect();
-          const arrive = 1 - clamp01(s.top / s.height); // fades in as the stage slides up
+          // Fades in as the stage slides up, and out over the first half of the
+          // hand-off as it leaves, so the settled stars never slide up as a block.
+          const arrive = (1 - clamp01(s.top / s.height)) * (1 - clamp01(-s.top / (s.height * 0.5)));
           if (arrive <= 0 || s.bottom <= 0) return;
           const { ctx } = engine;
           const ghost = ghostAlpha(name, p) * arrive;

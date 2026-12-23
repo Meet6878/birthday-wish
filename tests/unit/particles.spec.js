@@ -109,8 +109,14 @@ test.describe("name in stars", () => {
     const held = starAt(s, 0.55);
     expect(held.x).toBe(200);
     expect(held.y).toBe(300);
-    expect(starAt(s, 1).alpha).toBe(0);
-    expect(starAt(s, 1).y).toBeLessThan(300);
+    // At the end it has settled as a dim star of the sky, higher up but still on
+    // the stage (the name dissolves into the sky instead of leaving the screen).
+    const end = starAt(s, 1);
+    expect(end.alpha).toBeLessThanOrEqual(s.dim);
+    expect(end.y).toBeLessThan(300);
+    expect(end.y).toBeGreaterThan(0);
+    expect(end.x).toBeGreaterThan(0);
+    expect(end.x).toBeLessThan(390);
   });
 
   test("the ghost name stays faint (at most 0.2) and only shows during the hold", () => {

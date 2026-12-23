@@ -35,7 +35,10 @@ export async function requireAdmin(next = "/admin") {
   return admin;
 }
 
+// Always secure on Vercel (it is always https there); elsewhere follow the
+// request, so a plain-http local `npm start` can still sign in.
 async function secureCookie() {
+  if (process.env.VERCEL) return true;
   const proto = (await headers()).get("x-forwarded-proto");
   return proto ? proto.split(",")[0].trim() === "https" : process.env.NODE_ENV === "production";
 }

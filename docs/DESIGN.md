@@ -121,15 +121,16 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 ### 0. Locked (only when `unlockAt` is in the future)
 
 - **Start:** ink sky, static star field, a few stars twinkling. Centre: "Something is waiting for you" (display) and a countdown `02 : 14 : 05 : 33` (Rozha One numerals) with small labels days / hours / min / sec. No wish data at all.
-- **Interaction:** a tap anywhere makes a star bloom and twinkle at the tap point (shared canvas, a short burst, then the loop stops). At zero: "It's time" and the route refreshes.
+- **Interaction:** a tap anywhere makes a star bloom and twinkle at the tap point (a small CSS star, removed when its 1.6 s animation ends, at most six at once; none in RM). At zero: "It's time" and the route refreshes.
+- **Small pages:** home, not found, the database error and the error pages share the same night (`NightBackdrop`: the story's star field, seven twinkling stars, a faint horizon glow) and the same type, so nothing around the story looks like a different site.
 - **No scroll story:** this is a single screen.
 - **Phone:** the countdown sits in one row at 360 px with 2.5rem numerals. **RM:** stars static; the countdown updates without a tick animation.
 
 ### 1. The gate (11:59 PM), peak lead-in
 
-- **Start:** ink sky. A huge clock `11:59` in Rozha One, the colon blinking every second. Under it the admin's `gateLine` (body, light). If `revealSender = start`, "from {senderName}" in small text. A quiet hint "tap anywhere" breathes slowly. Scroll is locked.
+- **Start:** ink sky. A huge clock `11:59` in Rozha One, the colon blinking every second. Under it the admin's `gateLine` (body, light). If `revealSender = start`, "from {senderName}" in small text. A quiet hint "tap anywhere" breathes slowly; it fades in only once the page can answer a tap (after hydration), so on slow data she is never told to tap a page that cannot respond yet. Scroll is locked.
 - **Tap:** the digits flip card-style to `12:00` (`slow`, `ease-burst`). Warm light spreads as a `clip-path: circle()` from the tap point (`heavy`), then settles into the night. About 60 sparks from the shared canvas. The music fades in over 1.6 s. Scroll unlocks and the hint becomes a small falling line, meaning "scroll".
-- **0%:** clock 12:00, centred. **25%:** the gate line fades and drifts up 12 px. **50%:** the big clock shrinks and travels toward the top-right corner. **75%:** it lands exactly on the story clock pill, which takes over (crossfade). **100%:** an empty night sky; the corner clock reads 12:00.
+- **0%:** clock 12:00, centred. **25%:** the gate line fades and drifts up 12 px. **30 to 92%:** the big clock shrinks and travels toward the top-right corner, landing on the story clock pill, which takes over (crossfade at 86%). **100%:** the night sky, the corner clock reads 12:00, and the name's first stars are already stirring in the hand-off.
 - **Phone:** clock `28vw`; the gate line is at most 2 lines. **RM:** the digits crossfade, there is no burst, and the clock fades into the corner.
 
 ### 2. Her name in stars (12:00 to 1:00 AM), peak 1
@@ -140,7 +141,7 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - **35% (peak):** her name is fully formed in stars. A twinkle passes along it from left to right, and "Happy birthday" inks in below.
 - **50%:** **still beat.** The name holds. Only a soft twinkle, and stars move away from her finger and spring back. A finger pushes while it touches; a mouse pushes while it moves and lets go after about 0.7 s at rest, so the cursor that clicked "tap anywhere" never leaves a hole in her name.
 - **75%:** the stars loosen and rise outward. "Happy birthday" fades word by word.
-- **100%:** the stars have become part of the sky field. The clock reads 1:00.
+- **100%:** the stars have settled, dim and smaller, as a loose field in the upper sky (end points folded back inside the stage, never clamped, so no star piles up on an edge). They fade out over the first half of the hand-off while the photo line's string and first print ride in. The clock reads 1:00.
 - **Phone:** the name fits 86% of the width; names over about 12 characters wrap at a space onto two lines. **Desktop:** larger name, denser stars. **RM:** her name set in Rozha One over a static star texture, with "Happy birthday" below. Fade only.
 - **Long names (plan for Phase 2):** 700 stars spread over 40 characters is about 17 per letter, too few to read. Four measures, in order:
   1. Wrap into at most two balanced lines, so each glyph is drawn larger.
@@ -152,12 +153,12 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 ### 3. The photo line (1:00 to 2:30 AM)
 
 - **Start:** a single string (quadratic sag between pegs, deeper toward the ends) with a bulb in every gap. Prints are cream, *undeveloped*, and hang from pegs. Each keeps its own aspect ratio (clamped 0.6 to 1.6) and is cropped around `focalPoint` (`object-position`).
-- **0%:** the string draws in from the left (DrawSVG); the first print slides in from the right.
+- **0%:** the string is already there and the first print peeks in from the right (its left edge at 88% of the width), so both ride in with the stage during the hand-off; the print then slides to the centre.
 - **25%:** the track moves left; print 1 reaches the centre. Its bulb switches on, the cream layer fades, then the grey copy fades, and the colour has developed.
 - **50%:** the middle prints develop one by one. Prints swing on their pegs with scroll speed (±8°, springing back).
 - **75%:** later prints. Developed prints stay in colour and their bulbs stay lit.
 - **100%:** the last print is centred and developed. **Still beat**: the whole lit line rests.
-- **Loading:** the first two prints load with the page; three more start loading before the scene, and the next three ahead of each print she reaches. A print develops only after its photo has loaded; a failed photo stays a blank cream print with its caption.
+- **Loading:** the first two prints start loading as soon as the page has loaded (none is in the HTML as eager or preloaded, so photos never hold up the gate on slow data); three more start loading before the scene, and the next three ahead of each print she reaches. A print develops only after its photo has loaded; a failed photo stays a blank cream print with its caption.
 - **Tap a print:** it grows from the print into a full-screen view of the whole, uncropped photo (the crop opens out as it grows), with its caption (Kalam) and date ("12 March 2026"); empty ones leave no gap. Close by tap, Esc, swipe down (it follows the finger and springs back on a short drag), or simply scrolling (never trap her). It shrinks back into its print and she is in exactly the same place. Keyboard: Tab brings the next print to the centre, Enter opens, Esc closes and focus returns to the print.
 - **Phone:** print height 46 svh, one print in focus. **Desktop:** 55 svh, two or three visible. **Landscape:** 60 svh. **RM:** a vertical gallery of developed prints with captions; tapping still opens the full view (fade).
 
@@ -165,7 +166,7 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 
 - **Start:** deep sky. Closed paper lanterns wait below the stage, one per reason, each labelled in Kalam ("one", "two", …).
 - **Lanterns:** paper with ribs, folds and a burner whose light flickers; each has its own shape, tilt, size and flicker rate.
-- **0%:** lantern 1 rises, its inner light flickering.
+- **0%:** lantern 1's crown and glow already show at the bottom edge (they ride in with the stage), and it rises, its inner light flickering.
 - **25%:** lantern 1 opens by itself as it passes the middle (unless she tapped it first): a paper scroll unrolls below it from a wooden roller (`clip-path`) with the reason in `paper-ink`. It stays fully open and still for the reason's reading time (§5).
 - **50%:** the scroll rolls up and lantern 1 floats high and small, then hands over to a warm dot in the sky (painted by the sky with story time, so it reverses exactly). The dots dim a little by 5:30 and fade with the stars at dawn. The next lantern rises while the last floats away, so only one reason is ever open.
 - **75%:** later lanterns.
@@ -181,6 +182,8 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - **50%:** lines keep inking at her scroll speed. The page slides up so the newest line stays near 55% of the screen height.
 - **75%:** last lines, then the sign-off "— {senderName}" **only if `revealSender = start`**. With `end` or `never` the letter is unsigned, and a hand-drawn flourish (DrawSVG) closes it either way, so it still ends.
 - **100%:** the whole letter is readable. **Still beat**: the lamp hums.
+- **Shade:** below the newest line the blank page falls into a warm shadow (brown, at most 34%), so the lamp seems to light the words she is reading, never a grey slab of paper.
+- **Lamp:** it hangs above the page. Where it hangs over the page (phones, tablets) it rises with the page as the page slides up, so read lines never slide under it; beside the page (desktop) it stays.
 - **Lines:** SplitText by line only (any script), each line revealed by `clip-path` (right to left for RTL), its share of the ink weighted by its length. Blank lines in the letter stay as gaps. A page that fits on screen is centred under the lamp; a longer page slides up so the newest line stays near 55%.
 - **Phone:** page 92vw. **Desktop:** page about 640 px beside the lamp, in a dark room with a window showing the same sky (and the lanterns' lights). **RM:** the open page with all text, fade in.
 
@@ -192,15 +195,15 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - **45%:** the flame leans and shrinks, as if from a breath.
 - **50% (flame out):** the flame snuffs (`ease-burst`), a smoke thread draws upward (DrawSVG), all text and the clock fade out.
 - **50 to 58%:** **darkness.** Nothing moves for about one second of scroll.
-- **75%:** a rose band glows at the horizon and widens; the sky passes `rose` (5:50). The cake sinks into silhouette, the stars thin out.
-- **100%:** `peach` to `morning`; the rim of the sun touches the horizon (it comes up over the last ten story minutes). The garden begins.
+- **75%:** a rose band glows at the horizon and widens; the sky passes `rose` (5:50). The cake sinks into a backlit silhouette, the stars thin out.
+- **100%:** `peach` to `morning`. The silhouette stays (it rides out with its stage in the hand-off, never vanishing into a blank screen). The sun waits just under the bottom edge, only its halo warming the sky, and comes up from behind the garden's back hill as the hills arrive: never a disc resting on the bare bottom edge. The garden begins.
 - **Tap, hold or blow:** the page scrolls quickly to the flame-out point (the scrub snuffs the flame), waits `dark-hold`, then scrolls slowly over 6 s into the garden. Any touch or wheel during the auto-scroll hands control back to her.
 - **Mic:** asked only after she taps "blow with mic". A sustained loud level for about 300 ms counts as a blow. The mic stops when the flame is out. Nothing is recorded.
 - **Phone:** cake about 40% of the width at the lower third. **RM:** a tap snuffs the flame with a fade; after one second the sky shows the sunrise state and a "see the sunrise" button jumps to the garden.
 
 ### 7. Sunrise garden (6:10 to 6:40 AM)
 
-- **Start:** morning sky, the sun half up, a field of layered hills (SVG). Buds in rows with depth: N = her age if it is shown (`ageMode` not `hidden`) and 1 to 60, otherwise 24.
+- **Start:** morning sky, the sun's rim just over the back hill (it rose with the hills in the hand-off), a field of layered hills (SVG). Buds in rows with depth: N = her age if it is shown (`ageMode` not `hidden`) and 1 to 60, otherwise 24.
 - **0%:** the sun climbs slowly (`ease-sky`).
 - **25%:** the flowers open in a wave from left to right: each stem draws, then the petals unfold (`ease-light`). If the age is shown, "{age} flowers for {age} years" appears in dark display type.
 - **50%:** all open. **Still beat.** A few petals drift.

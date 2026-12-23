@@ -1,10 +1,15 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
-@import "./scenes.css";
+@import "./night.css";
+@import "./sky.css";
+@import "./gate.css";
+@import "./name.css";
 @import "./photo-line.css";
 @import "./lightbox.css";
 @import "./lanterns.css";
 @import "./letter.css";
+@import "./candle.css";
+@import "./garden.css";
 
 /* Design tokens: docs/DESIGN.md. Colours are fixed; fonts come from next/font. */
 @theme {
@@ -79,6 +84,12 @@
     top: 0;
     height: 100svh;
     overflow-x: clip;
+  }
+  /* A scene out of sight pauses its CSS loops (SceneSection marks it). */
+  .scene[data-offscreen] *,
+  .scene[data-offscreen] *::before,
+  .scene[data-offscreen] *::after {
+    animation-play-state: paused !important;
   }
   .scene-content {
     display: flex;

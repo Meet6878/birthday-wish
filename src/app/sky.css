@@ -1,0 +1,69 @@
+/* The story's always-on layers: the sky's stars and sun, the one particle
+   canvas and the corner clock pill. Animated properties are transform and
+   opacity only (the sky painter in Sky.jsx moves them). */
+
+@layer components {
+  /* ---------- Sky: stars and sun ---------- */
+  .sky-stars {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .sky-sun {
+    position: absolute;
+    top: 0;
+    left: 74%;
+    width: clamp(84px, 21vw, 190px);
+    aspect-ratio: 1;
+    will-change: transform;
+  }
+  @media (min-width: 768px) {
+    .sky-sun {
+      left: 70%;
+    }
+  }
+  .sky-sun > * {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .sky-sun-halo {
+    inset: -110%;
+    background: radial-gradient(circle, rgb(255 226 170 / 0.55) 0%, rgb(255 214 150 / 0.22) 30%, rgb(255 205 140 / 0) 68%);
+  }
+  .sky-sun-disc {
+    inset: 0;
+    background: radial-gradient(circle at 45% 40%, #fffaf0 0%, #fff1d2 48%, #ffe2a8 80%, #f9cf8c 100%);
+    box-shadow: 0 0 0 1px rgb(255 240 210 / 0.4);
+  }
+  .sky-sun-warm {
+    inset: 0;
+    background: radial-gradient(circle at 50% 35%, #ffd08a 0%, #f59c5c 70%, #e8834a 100%);
+  }
+
+  /* ---------- The one particle canvas ---------- */
+  .particles {
+    position: fixed;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 100lvh;
+    z-index: 5;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .particles {
+      display: none;
+    }
+  }
+
+  /* ---------- Corner clock pill ---------- */
+  .clock-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+}

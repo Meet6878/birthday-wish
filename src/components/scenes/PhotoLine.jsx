@@ -18,7 +18,10 @@ import Print from "@/components/scenes/photos/Print";
 import Lightbox from "@/components/scenes/photos/Lightbox";
 import { buildPhotoTimeline } from "@/components/scenes/photos/photo-timeline";
 
-const EAGER_AT_START = 2; // docs/PROMPT.md §8: the first two early, the rest as she nears them
+// docs/PROMPT.md §8: the first two early, the rest as she nears them. "Early"
+// means as soon as the page is interactive, not with the HTML: on slow data the
+// photos must never hold up the scripts the gate needs.
+const EAGER_AT_START = 2;
 const LOAD_AHEAD = 3;
 
 export default function PhotoLine({ scene, wish }) {
@@ -26,7 +29,7 @@ export default function PhotoLine({ scene, wish }) {
   const lightboxRef = useRef(null);
   const swingRef = useRef(null);
   const { scrollToLocal, registerProbe } = useStory();
-  const [eager, setEager] = useState(EAGER_AT_START);
+  const [eager, setEager] = useState(0);
   const photos = wish.photos;
 
   const loadUpTo = useCallback((count) => setEager((n) => Math.max(n, Math.min(photos.length, count))), [photos.length]);
@@ -34,6 +37,17 @@ export default function PhotoLine({ scene, wish }) {
   useSceneTimeline(ref, (tl, { stage, section }) =>
     buildPhotoTimeline(tl, { root: ref.current, stage, section, swingRef, onIndex: (i) => loadUpTo(i + 1 + LOAD_AHEAD) }),
   );
+
+  // After the page's own files have loaded (the photos are not among them).
+  useEffect(() => {
+    const start = () => loadUpTo(EAGER_AT_START);
+    if (document.readyState === "complete") {
+      const timer = setTimeout(start, 0);
+      return () => clearTimeout(timer);
+    }
+    window.addEventListener("load", start, { once: true });
+    return () => window.removeEventListener("load", start);
+  }, [loadUpTo]);
 
   // One screen before the scene, start on the third photo too.
   useEffect(() => {

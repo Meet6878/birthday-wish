@@ -1,5 +1,6 @@
 import { Rozha_One, Mukta, Kalam } from "next/font/google";
 import Script from "next/script";
+import { publicSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 // Latin + Devanagari so English and Hindi names both render well (docs/DESIGN.md §2).
@@ -24,10 +25,19 @@ const kalam = Kalam({
   preload: false,
 });
 
+// Link previews use the generic night-sky card (opengraph-image.jpg in this
+// folder); its address is absolute and https on Vercel through metadataBase.
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(publicSiteUrl() || "http://localhost:3000"),
   title: "Midnight to Sunrise",
   description: "A birthday that begins at midnight and ends at sunrise.",
+  openGraph: {
+    type: "website",
+    siteName: "Midnight to Sunrise",
+    title: "Midnight to Sunrise",
+    description: "A birthday that begins at midnight and ends at sunrise.",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport = {

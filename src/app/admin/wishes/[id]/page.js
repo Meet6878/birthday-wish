@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { missingEnv } from "@/lib/env";
+import { publicSiteUrl } from "@/lib/site-url";
 import { requestNow } from "@/lib/request-time";
 import { requireAdmin } from "@/lib/session";
 import { getWishForEditor } from "@/lib/wishes";
@@ -26,5 +27,5 @@ async function EditorData({ params }) {
   await requireAdmin(`/admin/wishes/${id}`);
   const wish = await getWishForEditor(id, now);
   if (!wish) notFound();
-  return <Editor initial={wish} now={now} siteUrl={process.env.NEXT_PUBLIC_SITE_URL || ""} />;
+  return <Editor initial={wish} now={now} siteUrl={publicSiteUrl()} />;
 }

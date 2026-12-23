@@ -1,0 +1,11 @@
+/* Scene 2, her name in stars: the heading under the canvas stars. */
+
+@layer components {
+  /* ---------- Name in stars ---------- */
+  /* Once the stars are drawn, the heading keeps its place for screen readers
+     but shows nothing: the stars are the name. */
+  .name-title[data-stars="ready"] {
+    color: transparent;
+    overflow: visible;
+  }
+}

@@ -66,7 +66,13 @@ export default memo(Sky);
 const SUN_HIGH = 0.26;
 const SUN_HIGH_PORTRAIT = 0.54;
 
-/** Returns paint(minute), which writes only the values that changed. */
+/**
+ * Returns paint(minute, horizon), which writes only the values that changed.
+ * `horizon` is where the garden's back hill is on screen (px from the top, or
+ * past the bottom while the garden has not arrived): the sun rises from behind
+ * it, so it never sits on the bare bottom edge of the screen. Without it, the
+ * bottom edge is the horizon.
+ */
 export function createSkyPainter(skyEl, lights = []) {
   const top = [...skyEl.querySelectorAll('[data-sky="top"] > .sky-layer')];
   const horizon = [...skyEl.querySelectorAll('[data-sky="horizon"] > .sky-layer')];
@@ -84,7 +90,7 @@ export function createSkyPainter(skyEl, lights = []) {
     last.set(node, v);
   };
   let lastSun = "";
-  return (minute) => {
+  return (minute, horizonAt) => {
     const up = minute > 350;
     // Read sizes before any write, so painting never forces a layout.
     const h = up ? skyEl.clientHeight : 0;
@@ -99,6 +105,12 @@ export function createSkyPainter(skyEl, lights = []) {
     lanterns.forEach((el, i) => {
       const glow = lanternGlowAt(lights[i], minute);
       set(el, glow.opacity);
+      // Only a lit light flickers (lanterns.css): an unseen loop still costs frames.
+      const lit = glow.opacity > 0;
+      if (last.get(`lit${i}`) !== lit) {
+        el.toggleAttribute("data-lit", lit);
+        last.set(`lit${i}`, lit);
+      }
       const lift = `translate3d(-50%, calc(-50% - ${(glow.lift * 100).toFixed(2)}svh), 0)`;
       if (last.get(`lift${i}`) !== lift) {
         el.style.transform = lift;
@@ -107,12 +119,16 @@ export function createSkyPainter(skyEl, lights = []) {
     });
     set(sun, up ? Math.min(1, (minute - 350) / 10) : 0);
     if (!up) return;
-    // Out of sight (centre one radius below the bottom), then its rim on the
-    // horizon (a quarter of the disc showing) at 6:10, then the climb.
+    // Out of sight (centre one radius below the hill), then its rim over the
+    // hill (a quarter of the disc showing) at 6:10, then the climb. During the
+    // hand-off into the garden (time holds at 6:10) it comes up with the hills.
     const high = h > w * 1.15 ? SUN_HIGH_PORTRAIT : SUN_HIGH;
-    const hidden = h + r;
-    const rim = h + r * 0.45;
-    const y = hidden - (hidden - rim) * sunRimAt(minute) - (rim - h * high) * sunAt(minute);
+    const hill = Number.isFinite(horizonAt) ? horizonAt : h;
+    const hidden = hill + r;
+    const rim = hill + r * 0.45;
+    // Until the hills come up it waits just under the bottom edge: no disc
+    // shows, but its halo warms the bottom of the dawn sky.
+    const y = Math.min(h + r * 1.08, hidden - (hidden - rim) * sunRimAt(minute) - (rim - h * high) * sunAt(minute));
     const transform = `translate3d(-50%, ${(y - r).toFixed(1)}px, 0)`;
     if (transform !== lastSun) sun.style.transform = lastSun = transform;
     set(warm, sunWarmthAt(minute));

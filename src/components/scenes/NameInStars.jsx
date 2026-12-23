@@ -39,13 +39,13 @@ export default function NameInStars({ scene, wish }) {
   return (
     <SceneSection scene={scene} label="Her name in stars">
       <div ref={ref} className="scene-content story-text gap-5">
-        <h2
+        <h1
           data-name
           dir="auto"
           className={`name-title max-w-5xl font-display text-balance break-words ${long ? "text-display" : "text-name"}`}
         >
           {wish.name}
-        </h2>
+        </h1>
         <p data-happy className="font-hand text-[clamp(1.6rem,6.5vw,3rem)] leading-tight" dir="auto">
           <Words text={wish.copy.happyBirthday} mark="happy" />
         </p>

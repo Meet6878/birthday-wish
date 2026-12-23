@@ -13,8 +13,13 @@ import { defineConfig, devices } from "@playwright/test";
 // fresh for every run (workers inherit it through the environment). The two
 // share one server and its data, so `admin-webkit` runs after `admin` (alone:
 // --project=admin-webkit --no-deps).
+// The story server on 3210 starts with every secret blanked: Next loads
+// .env.local, but a variable that is already set (even empty) wins, so the
+// story tests can never reach the real database or Cloudinary, and /admin there
+// shows the setup message (as with no env vars at all).
 // Screenshots go to screenshots/.
 const PORT = 3210;
+const NO_SECRETS = { MONGODB_URI: "", SESSION_SECRET: "", CLOUDINARY_CLOUD_NAME: "", CLOUDINARY_API_KEY: "", CLOUDINARY_API_SECRET: "" };
 const ADMIN_PORT = 3211;
 const projectArgs = process.argv.filter((arg) => arg.startsWith("--project=")).map((arg) => arg.slice(10));
 const unitOnly = projectArgs.length > 0 && projectArgs.every((p) => p === "unit");
@@ -75,6 +80,7 @@ export default defineConfig({
               {
                 command: `npm run start -- --port ${PORT}`,
                 url: `http://localhost:${PORT}/w/demo`,
+                env: NO_SECRETS,
                 reuseExistingServer: !process.env.CI,
                 timeout: 60_000,
               },

@@ -1,0 +1,119 @@
+/* Scene 7, the sunrise garden: hills, flowers, loose petals, the words, and
+   the ink-stamp buttons used on the morning sky (also by the candle's
+   reduced-motion sunrise). */
+
+@layer components {
+  /* ---------- Buttons on the morning sky: an ink stamp, not a glow ---------- */
+  .ink-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1.25rem;
+    border: 2px solid var(--color-text-dark);
+    border-radius: 999px;
+    color: var(--color-text-dark);
+    font-weight: 500;
+    cursor: pointer;
+    background: rgb(251 233 201 / 0.55);
+  }
+  .ink-button-accent {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .ink-button:focus-visible {
+    outline: 2px solid var(--color-text-dark);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Garden ---------- */
+  .garden-field {
+    position: absolute;
+    inset: auto 0 0;
+    height: 44svh;
+    --flower: clamp(52px, 13.5vw, 84px);
+  }
+  @media (min-width: 768px) {
+    .garden-field {
+      height: 42svh;
+      --flower: clamp(80px, 6vw + 40px, 150px);
+    }
+  }
+  .garden-hill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .garden-flower {
+    position: absolute;
+    width: calc(var(--flower) * var(--s, 1));
+    translate: -50% -100%;
+    transform-origin: 50% 100%;
+  }
+  .paper-noise {
+    position: absolute;
+    inset: 0;
+    opacity: 0.22;
+    /* only over the hills, never the sky above them */
+    mask-image: linear-gradient(to bottom, transparent 16%, #000 40%);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .drift-petal {
+    position: absolute;
+    width: 0.7rem;
+    height: 0.45rem;
+    border-radius: 60% 40% 60% 40%;
+    opacity: 0;
+  }
+  .drift-marigold {
+    background: #ec8c27;
+  }
+  .drift-rose {
+    background: #b23a4e;
+  }
+  .drift-jasmine {
+    background: #fff8ee;
+  }
+  .garden-words {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: flex;
+    height: 56svh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    padding: max(4.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 1rem max(1.25rem, env(safe-area-inset-left));
+    text-align: center;
+  }
+  @media (min-width: 768px) {
+    .garden-words {
+      align-items: flex-start;
+      height: 58svh;
+      padding-left: max(8vw, 2rem);
+      padding-right: 40vw;
+      text-align: left;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .garden {
+      display: flex;
+      min-height: 100svh;
+      flex-direction: column;
+    }
+    .garden-words {
+      position: relative;
+      height: auto;
+      min-height: 56svh;
+    }
+    .garden-field {
+      position: relative;
+      flex: none;
+      margin-top: auto;
+    }
+  }
+}

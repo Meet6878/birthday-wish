@@ -38,8 +38,10 @@ export function buildLanternTimeline(tl, { root, stage, reasons, progressRef }) 
     const unrolled = { clipPath: "inset(0% 0% 0% 0%)" };
     const rolled = { clipPath: "inset(0% 0% 100% 0%)" };
 
-    // Waiting fully below the stage, its glow included.
-    const below = () => height() - group.offsetTop + body.offsetHeight * 0.9 + 40;
+    // Waiting fully below the stage, its glow included; except the first, whose
+    // glow and crown already show at the bottom edge, so it rises in with the
+    // stage during the hand-off instead of after a screen of empty sky.
+    const below = () => height() - group.offsetTop + (i === 0 ? -body.offsetHeight * 0.3 : body.offsetHeight * 0.9 + 40);
     tl.fromTo(group, { y: below, x: sway }, { y: 0, x: 0, duration: span(rise), ease: "power2.out" }, rise[0]);
     tl.fromTo(body, { rotation: -tilt * 1.6 }, { rotation: tilt, duration: span(rise), ease: "sine.inOut" }, rise[0]);
 

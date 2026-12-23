@@ -35,14 +35,16 @@ export default function Gate({ scene, wish }) {
       };
     };
     addStagger(tl, ref.current.querySelectorAll("[data-gate-fade]"), { opacity: 1, y: 0 }, { opacity: 0, y: -12, duration: 0.25, ease: "power1.out" }, { at: 0.08, each: 0.04 });
+    // The flight takes the rest of the scroll, so the clock is still travelling
+    // when the next scene's stars come up, instead of leaving a screen of empty sky.
     tl.fromTo(
       clock,
       { x: 0, y: 0, scale: 1 },
-      { x: () => travel().x, y: () => travel().y, scale: () => travel().scale, duration: 0.42, ease: "power3.inOut" },
-      0.38,
+      { x: () => travel().x, y: () => travel().y, scale: () => travel().scale, duration: 0.62, ease: "power3.inOut" },
+      0.3,
     );
-    tl.fromTo(clock, { opacity: 1 }, { opacity: 0, duration: 0.1, immediateRender: false }, 0.72);
-    tl.fromTo(pill, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.72);
+    tl.fromTo(clock, { opacity: 1 }, { opacity: 0, duration: 0.1, immediateRender: false }, 0.86);
+    tl.fromTo(pill, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.86);
   });
 
   // contextSafe at tap time (not render), so the animations join the scene's context.
@@ -99,11 +101,11 @@ export default function Gate({ scene, wish }) {
           <span data-clock-anchor className="block">
             <FlipClock />
           </span>
-          <span data-gate-fade className="block max-w-[22rem] text-body text-balance opacity-90 md:max-w-[30rem] md:text-xl" dir="auto">
+          <span data-gate-fade className="block max-w-[22rem] text-body text-balance opacity-90 md:max-w-[36rem] md:text-[1.75rem] md:leading-snug lg:text-[2rem]" dir="auto">
             {wish.gateLine}
           </span>
           {senderShownIn(wish, "gate") ? (
-            <span data-gate-fade className="block font-hand text-base opacity-80" dir="auto">
+            <span data-gate-fade className="block font-hand text-base opacity-80 md:text-xl" dir="auto">
               {wish.copy.senderFrom}
             </span>
           ) : null}
@@ -113,11 +115,11 @@ export default function Gate({ scene, wish }) {
                 <span className="scroll-cue" aria-hidden="true">
                   <span />
                 </span>
-                <span className="text-xs tracking-[0.3em] uppercase opacity-70 md:text-sm">{wish.copy.scrollHint}</span>
+                <span className="text-xs tracking-[0.3em] uppercase opacity-70 md:text-base">{wish.copy.scrollHint}</span>
               </span>
             ) : (
-              <span key="tap" className="breathe text-xs tracking-[0.3em] uppercase md:text-sm">
-                {wish.copy.gateHint}
+              <span key="tap" data-gate-hint className="gate-hint">
+                <span className="breathe text-xs tracking-[0.3em] uppercase md:text-base">{wish.copy.gateHint}</span>
               </span>
             )}
           </span>

@@ -1,8 +1,10 @@
 // The photo line's scrubbed timeline (docs/DESIGN.md §6, scene 3), built from
-// photoPlan so it always matches the section height. The string draws in from
-// the left, the first print slides in from the right, then the track moves from
-// print to print and rests while each one develops (cream, then sepia, then
-// colour) and its bulb lights. Returns a cleanup for the swing and listeners.
+// photoPlan so it always matches the section height. The string, its bulbs
+// still dark, is already strung across the stage, so it rides in during the
+// hand-off with the first print just peeking in from the right; that print
+// slides to the centre, then the track moves from print to print and rests
+// while each one develops (cream, then sepia, then colour) and its bulb lights.
+// Returns a cleanup for the swing and listeners.
 
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { photoPlan } from "@/lib/pacing";
@@ -11,6 +13,7 @@ import { createSwing } from "@/components/scenes/photos/swing";
 
 const Y0 = 24; // the string's height inside its SVG, which sits Y0 above the track
 const SVG_H = 96;
+const PEEK = 0.88;
 
 export function buildPhotoTimeline(tl, { root, stage, section, onIndex, swingRef }) {
   const track = root.querySelector("[data-track]");
@@ -45,20 +48,10 @@ export function buildPhotoTimeline(tl, { root, stage, section, onIndex, swingRef
   };
   layout();
 
-  const xStart = () => width() + 24 - items[0].offsetLeft;
+  // The first print's left edge peeks in at PEEK of the width.
+  const xStart = () => width() * PEEK - items[0].offsetLeft;
   const restAt = (i) => width() / 2 - centre(items[i]);
-  const drawEnd = plan.intro * 0.5;
-  const screenRight = () => geo.lengthAt(-xStart() + width());
-
-  tl.fromTo(
-    path,
-    { drawSVG: () => `0 ${geo.lengthAt(-xStart())}` },
-    { drawSVG: () => `0 ${screenRight()}`, duration: drawEnd, ease: "power1.inOut" },
-    0,
-  );
-  // The rest of the string is off to the right: finish it in one step.
-  tl.fromTo(path, { drawSVG: () => `0 ${screenRight()}` }, { drawSVG: () => `0 ${geo.length + 2}`, duration: 0.0005, immediateRender: false }, drawEnd);
-  tl.fromTo(track, { x: xStart }, { x: () => restAt(0), duration: plan.prints[0].arrive - drawEnd, ease: "power3.out" }, drawEnd);
+  tl.fromTo(track, { x: xStart }, { x: () => restAt(0), duration: plan.prints[0].arrive, ease: "power2.inOut" }, 0);
   for (let i = 1; i < items.length; i++) {
     const from = plan.prints[i - 1].leave;
     tl.fromTo(
@@ -84,6 +77,7 @@ export function buildPhotoTimeline(tl, { root, stage, section, onIndex, swingRef
   let lastIndex = -1;
   tl.eventCallback("onUpdate", () => {
     const p = tl.progress();
+    if (p <= 0) return; // the first print peeks in at 0%, but she is not there yet
     let index = -1;
     plan.prints.forEach((print, i) => {
       if (p >= print.arrive - plan.move) index = i;

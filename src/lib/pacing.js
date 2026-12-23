@@ -22,7 +22,7 @@ export function readingSvh(chars) {
 
 // ---------- Photo line ----------
 
-export const PHOTO = { perPrintSvh: 60, minSvh: 150, maxSvh: 900, introSvh: 40, stillSvh: 30, dwell: 0.8 };
+export const PHOTO = { perPrintSvh: 60, minSvh: 150, maxSvh: 900, introSvh: 30, stillSvh: 30, dwell: 0.8 };
 
 export function photoScrollSvh(count) {
   return clamp(PHOTO.perPrintSvh * count, PHOTO.minSvh, PHOTO.maxSvh);
@@ -31,7 +31,8 @@ export function photoScrollSvh(count) {
 /**
  * Each print travels in, rests at the centre (`arrive` to `leave`, where it
  * develops and its bulb lights) and moves on. A rest is `dwell` × a move.
- * The string draws in during the intro; the lit line rests at the end.
+ * The first print slides to the centre during the intro (the string is
+ * already there); the lit line rests at the end.
  */
 export function photoPlan(count) {
   const total = photoScrollSvh(count);

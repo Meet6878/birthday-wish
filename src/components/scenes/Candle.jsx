@@ -80,9 +80,9 @@ function CandleScene({ scene, wish }) {
     tl.fromTo(q("[data-cake-silhouette]"), { opacity: 0 }, { opacity: 1, duration: 0.06 }, 0.53);
     tl.fromTo(q("[data-cake-body]"), { opacity: 1 }, { opacity: 0, duration: 0.06 }, 0.53);
     tl.fromTo(q("[data-vignette]"), { opacity: 0.9 }, { opacity: 0, duration: 0.15, immediateRender: false }, 0.6);
-    tl.fromTo(q("[data-cake]"), { y: 0 }, { y: 60, duration: 0.3, ease: "power1.in", immediateRender: false }, 0.66);
-    // By sunrise it has gone: the morning belongs to the garden.
-    tl.fromTo(q("[data-cake]"), { opacity: 1 }, { opacity: 0, duration: 0.14, immediateRender: false }, 0.82);
+    // The backlit cake settles a little and stays: it leaves with its stage in
+    // the hand-off while the garden's hills (and the sun behind them) come up.
+    tl.fromTo(q("[data-cake]"), { y: 0 }, { y: 28, duration: 0.3, ease: "power1.inOut", immediateRender: false }, 0.66);
   });
 
   // Holding leans the flame away from her finger; letting go (or 600 ms) blows it out.

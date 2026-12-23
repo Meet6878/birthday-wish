@@ -17,6 +17,7 @@
   }
   .letter-lamp {
     position: absolute;
+    z-index: 1; /* the lamp hangs over the desk: the page slides under it */
     top: max(4.5rem, 8svh);
     right: 0;
     width: min(34vw, 9rem);
@@ -119,11 +120,12 @@
      Moved by the timeline; hidden by default, so the finished page and reduced
      motion are fully lit. */
   .letter-dusk {
-    --dusk: 35 53 86;
+    /* paper out of the light: a warm shade, never a grey slab of night */
+    --dusk: 62 42 30;
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(to bottom, rgb(var(--dusk) / 0) 0, rgb(var(--dusk) / 0.62) 8rem, rgb(var(--dusk) / 0.84) 100%);
+    background: linear-gradient(to bottom, rgb(var(--dusk) / 0) 0, rgb(var(--dusk) / 0.2) 8rem, rgb(var(--dusk) / 0.34) 100%);
     opacity: 0;
     pointer-events: none;
   }
@@ -175,7 +177,7 @@
       --sheet-x: 55%;
     }
     .letter-dusk {
-      --dusk: 20 15 22;
+      --dusk: 44 30 24; /* the dark room: deeper, still warm */
     }
     .letter-room {
       position: absolute;

@@ -8,6 +8,8 @@
 // hanging from the top (--sheet-shift, set only on measure, never per frame).
 // Below the newest line the blank page falls into shadow ([data-dusk]), so the
 // lamp seems to light the words she is reading, not an empty slab of paper.
+// Where the lamp hangs over the page (phones, tablets) it rises with the page,
+// so the lines she has read never slide under it; beside the page it stays.
 
 import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
 import { letterPlan } from "@/lib/pacing";
@@ -25,6 +27,9 @@ export function buildLetterTimeline(tl, { root, stage, letter, probeRef }) {
   const setSheetY = gsap.quickSetter(sheet, "y", "px");
   const setDuskY = gsap.quickSetter(dusk, "y", "px");
   const setDuskOpacity = gsap.quickSetter(dusk, "opacity");
+  const lamp = root.querySelector("[data-lamp]");
+  const setLampY = gsap.quickSetter(lamp, "y", "px");
+  let lampOverPage = false;
   let lines = [];
   let total = 1;
   let shares = [];
@@ -48,6 +53,9 @@ export function buildLetterTimeline(tl, { root, stage, letter, probeRef }) {
     total = lines.reduce((sum, line) => sum + line.weight, 0) || 1;
     shares = lines.map(() => -1);
     fold.style.height = `${Math.min(stage.clientHeight * 0.44, sheet.offsetHeight)}px`;
+    // Horizontal boxes only (the y transforms do not change them).
+    const lampBox = lamp.getBoundingClientRect();
+    lampOverPage = lampBox.left + lampBox.width * 0.2 < sheet.getBoundingClientRect().right;
   };
 
   const paint = () => {
@@ -76,7 +84,9 @@ export function buildLetterTimeline(tl, { root, stage, letter, probeRef }) {
       anchor = from + ending * (flourish.offsetTop + flourish.offsetHeight - from);
     }
     const sheetTop = desk.offsetTop + sheet.offsetTop;
-    setSheetY(Math.min(0, NEWEST_AT * stage.clientHeight - (sheetTop + anchor)));
+    const sheetY = Math.min(0, NEWEST_AT * stage.clientHeight - (sheetTop + anchor));
+    setSheetY(sheetY);
+    setLampY(lampOverPage ? sheetY : 0);
     // The shadow starts a line and a half below where she is reading; it comes
     // in as the page settles and is gone once the ending has drawn.
     const lead = (lines[0]?.height ?? 30) * 1.5;
@@ -127,5 +137,6 @@ export function buildLetterTimeline(tl, { root, stage, letter, probeRef }) {
   return () => {
     ScrollTrigger.removeEventListener("refreshInit", centreShortPage);
     desk.style.removeProperty("--sheet-shift");
+    gsap.set(lamp, { clearProps: "transform" });
   };
 }

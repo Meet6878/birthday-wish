@@ -1,0 +1,155 @@
+/* Scene 1, the gate: the flip clock, the light from her tap, the "tap" and
+   "scroll" hints. Default styles are the 11:59 state the server sends. */
+
+@layer components {
+  /* ---------- Gate: flip clock, light, hints ---------- */
+  .flip-clock {
+    display: flex;
+    align-items: center;
+    gap: 0.05em;
+    font-family: var(--font-display);
+    font-size: var(--text-clock);
+    line-height: 1;
+  }
+  .flip-card {
+    position: relative;
+    display: grid;
+    perspective: 3em;
+  }
+  .flip-card > * {
+    grid-area: 1 / 1;
+  }
+  .flip-sizer,
+  .flip-half {
+    padding: 0.13em 0.1em 0.03em;
+    letter-spacing: 0.02em;
+  }
+  .flip-sizer {
+    visibility: hidden;
+  }
+  .flip-back {
+    border-radius: 0.1em;
+    background: #121a33;
+    box-shadow:
+      0 0.05em 0.12em rgb(3 6 18 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+  .flip-half {
+    border-radius: 0.1em;
+    color: var(--color-text-light);
+    backface-visibility: hidden;
+    transform-origin: 50% 50%;
+  }
+  .flip-top {
+    clip-path: inset(0 0 50% 0);
+    background: linear-gradient(to bottom, #1f2a4b, #18213f);
+  }
+  .flip-bottom {
+    clip-path: inset(50% 0 0 0);
+    background: linear-gradient(to bottom, #131a34, #0f162c);
+  }
+  .flip-card::after {
+    /* the hinge */
+    content: "";
+    position: absolute;
+    inset: calc(50% - 0.5px) 0 auto;
+    height: 1px;
+    background: rgb(4 7 18 / 0.85);
+    pointer-events: none;
+  }
+  [data-flap="bottom"] {
+    transform: rotateX(90deg);
+  }
+  [data-gate="open"] [data-flap="top"] {
+    transform: rotateX(-90deg);
+  }
+  [data-gate="open"] [data-flap="bottom"] {
+    transform: rotateX(0deg);
+  }
+  .flip-colon {
+    padding-bottom: 0.08em;
+    opacity: 0.9;
+    animation: colon-blink 1s steps(1, end) infinite;
+  }
+  @keyframes colon-blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  .gate-light {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at var(--lx, 50%) var(--ly, 50%),
+      rgb(246 169 59 / 0.34) 0%,
+      rgb(246 169 59 / 0.14) 26%,
+      rgb(246 169 59 / 0.05) 52%,
+      rgb(246 169 59 / 0) 78%
+    );
+  }
+  .breathe {
+    animation: breathe 3.2s ease-in-out infinite;
+  }
+  /* "Tap anywhere" shows only once a tap can do something: on slow data the
+     server's 11:59 arrives well before the script that answers the tap. */
+  .gate-hint {
+    display: block;
+    opacity: 0;
+    transition: opacity 0.7s var(--ease-ink);
+  }
+  [data-story][data-ready] .gate-hint {
+    opacity: 1;
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.95;
+    }
+  }
+  .gate-cue {
+    animation: cue-in 0.9s var(--ease-ink) 1.1s both;
+  }
+  @keyframes cue-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  .scroll-cue {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 2.75rem;
+    overflow: hidden;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .scroll-cue > span {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 40%;
+    background: currentColor;
+    animation: cue-fall 1.9s var(--ease-ink) infinite;
+  }
+  @keyframes cue-fall {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(260%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flip-colon,
+    .breathe,
+    .gate-cue,
+    .scroll-cue > span {
+      animation: none;
+    }
+  }
+}

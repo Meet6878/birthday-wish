@@ -29,6 +29,14 @@ export function graphemes(text) {
 
 const inkCount = (name) => graphemes(name).filter((g) => g.trim()).length;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+// Fold a value back into [lo, hi] like a mirror: clamping would stack every
+// overshooting star on the same edge (a hard column of stars).
+const reflect = (v, lo, hi) => {
+  const w = hi - lo;
+  let m = (v - lo) % (2 * w);
+  if (m < 0) m += 2 * w;
+  return lo + (m > w ? 2 * w - m : m);
+};
 
 /** The star cap: 700 / 1,600, rising to 1,100 / 2,200 for the longest names. */
 export function starCap(name, phone) {
@@ -223,8 +231,10 @@ export function planStars(targets, stage, centre, span, rng) {
       cx: (sx + t.x) / 2 + (-dy / (dist || 1)) * bend,
       cy: (sy + t.y) / 2 + (dx / (dist || 1)) * bend,
       delay: Math.min(0.45, (dist / far) * 0.5 + rng() * 0.08),
-      fx: t.x + out * stage.width * (0.25 + rng() * 0.35) + (rng() - 0.5) * 60,
-      fy: t.y - stage.height * (0.45 + rng() * 0.6),
+      // Where it settles as part of the sky: up and outward, but still on the
+      // stage, so the name dissolves into stars instead of leaving the screen.
+      fx: reflect(t.x + out * stage.width * (0.3 + rng() * 0.45) + (rng() - 0.5) * 80, stage.width * 0.03, stage.width * 0.97),
+      fy: reflect(t.y - stage.height * (0.12 + rng() * 0.34), stage.height * 0.03, stage.height * 0.97),
       rise: rng() * 0.3,
       xn: clamp((t.x - (centre.x - span / 2)) / (span || 1), 0, 1),
       phase: rng() * Math.PI * 2,
@@ -240,7 +250,7 @@ export function planStars(targets, stage, centre, span, rng) {
 
 /**
  * Where a star is at scene progress p (0..1): gathering on its curve, held in
- * the name (with the twinkle wave), or rising into the sky and fading.
+ * the name (with the twinkle wave), or rising to settle, dim, in the sky.
  * Returns { x, y, alpha, scale } in stage pixels; `time` drives the soft twinkle.
  */
 export function starAt(s, p, time = 0) {
@@ -258,17 +268,20 @@ export function starAt(s, p, time = 0) {
   if (p < PHASE.riseStart) {
     const twinkle = 0.86 + 0.14 * Math.sin(time * s.speed + s.phase);
     const c = ((p - PHASE.gatherEnd) / (PHASE.waveEnd - PHASE.gatherEnd)) * 1.5 - 0.25;
+    // A gentle swell, not a flare: a bigger, brighter crowd of stars merges into
+    // a white blob that hides the letter it passes.
     const wave = p < PHASE.waveEnd + 0.04 ? Math.exp(-(((s.xn - c) / 0.07) ** 2)) : 0;
-    return { x: s.tx, y: s.ty, alpha: Math.min(1, s.bright * twinkle + wave * 0.5), scale: s.size * (1 + wave * 0.9) };
+    return { x: s.tx, y: s.ty, alpha: Math.min(1, s.bright * twinkle + wave * 0.3), scale: s.size * (1 + wave * 0.3) };
   }
+  // Loosening and rising until the very end, settling as dim stars of the sky;
+  // they leave with the stage in the hand-off (useNameStars fades them there).
   const r = (p - PHASE.riseStart) / (1 - PHASE.riseStart);
   const v = easeOut(clamp((r - s.rise) / 0.7, 0, 1));
-  const fade = 1 - clamp((r - 0.7) / 0.3, 0, 1);
   return {
     x: lerp(s.tx, s.fx, v),
     y: lerp(s.ty, s.fy, v * v * 0.6 + v * 0.4),
-    alpha: lerp(s.bright, s.dim, v) * fade,
-    scale: lerp(1, 0.5, v) * s.size,
+    alpha: lerp(s.bright, s.dim * 0.8, v),
+    scale: lerp(1, 0.6, v) * s.size,
   };
 }
 

@@ -244,6 +244,10 @@
     background: radial-gradient(closest-side, rgb(255 196 112 / 0.5), rgb(255 170 80 / 0.14) 50%, rgb(255 170 80 / 0) 100%);
     animation: lantern-glow var(--flicker, 2.4s) ease-in-out infinite alternate;
   }
+  /* Unlit (before the lantern scene, after dawn) it waits; Sky.jsx marks it lit. */
+  .sky-lantern:not([data-lit]) .sky-lantern-halo {
+    animation-play-state: paused;
+  }
   .sky-lantern-core {
     left: -5px;
     top: -7px;

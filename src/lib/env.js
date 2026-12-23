@@ -18,10 +18,3 @@ export const sessionSecret = () => {
   const secret = (process.env.SESSION_SECRET || "").trim();
   return secret.length >= 32 ? secret : "";
 };
-
-/** The public address for share links: NEXT_PUBLIC_SITE_URL, else the request's own host. */
-export function siteUrl(requestHost) {
-  const configured = (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
-  if (configured) return configured;
-  return requestHost ? `${requestHost.startsWith("localhost") || requestHost.startsWith("127.") ? "http" : "https"}://${requestHost}` : "";
-}

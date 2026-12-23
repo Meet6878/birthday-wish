@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { missingEnv } from "@/lib/env";
+import { publicSiteUrl } from "@/lib/site-url";
 import { requestNow } from "@/lib/request-time";
 import { requireAdmin } from "@/lib/session";
 import { listWishes } from "@/lib/wishes";
@@ -23,5 +24,5 @@ async function DashboardData() {
   if (missing.length) return <SetupMessage missing={missing} />;
   await requireAdmin("/admin");
   const wishes = await listWishes(now);
-  return <Dashboard wishes={wishes} siteUrl={process.env.NEXT_PUBLIC_SITE_URL || ""} />;
+  return <Dashboard wishes={wishes} siteUrl={publicSiteUrl()} />;
 }
