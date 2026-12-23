@@ -15,7 +15,9 @@ export default function Home() {
       >
         See the demo
       </Link>
-      <p className="text-sm text-text-light/60">Creating your own wish arrives in a later phase.</p>
+      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm text-text-light/70 underline underline-offset-4 hover:text-text-light">
+        Make a wish (sign in)
+      </Link>
     </main>
   );
 }

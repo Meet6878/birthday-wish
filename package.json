@@ -8,11 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "check": "node scripts/check.mjs",
+    "check:env": "node --env-file-if-exists=.env.local scripts/check-env.mjs",
+    "create-admin": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/create-admin.mjs",
     "start:lan": "next start -H 0.0.0.0",
     "test": "playwright test",
     "test:unit": "playwright test --project=unit",
     "test:e2e": "playwright test --project=e2e",
-    "test:perf": "playwright test --project=perf --no-deps"
+    "test:perf": "playwright test --project=perf --no-deps",
+    "test:admin": "playwright test --project=admin --project=admin-webkit"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -32,6 +35,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "mongodb-memory-server": "^12.1.0",
     "tailwindcss": "4.3.3"
   }
 }

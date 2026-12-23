@@ -7,11 +7,11 @@ import { ReactLenis } from "lenis/react";
 import Story from "@/components/wish/Story";
 import { useReducedMotion } from "@/components/wish/useReducedMotion";
 
-export default function WishExperience({ wish }) {
+export default function WishExperience({ wish, preview = null }) {
   const reduced = useReducedMotion();
   return (
     <ReactLenis root options={{ autoRaf: false, syncTouch: false, smoothWheel: !reduced }}>
-      <Story wish={wish} />
+      <Story wish={wish} preview={preview} />
     </ReactLenis>
   );
 }

@@ -50,7 +50,7 @@ export const DEMO_WISH = {
   nickname: "Anu",
   relationship: "crush",
   birthDate: "2002-12-23",
-  showAge: true,
+  ageMode: "birthDate",
   senderName: "Kabir",
   revealSender: "end",
   gateLine: "Some nights are worth staying up for.",

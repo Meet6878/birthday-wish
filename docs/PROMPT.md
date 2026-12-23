@@ -127,7 +127,7 @@ Nothing personal may be hard-coded. Everything below comes from MongoDB and is e
 | `name` | Required, 1 to 40 characters, any language |
 | `nickname` | Optional, used in the letter and the finale |
 | `relationship` | `crush`, `girlfriend` or `friend`. Changes the default text only |
-| `birthDate`, `showAge` | Used for her age and the number of flowers. If the age is hidden or not between 1 and 60, grow 24 flowers and never show a number |
+| `birthDate`, `showAge` | Used for her age and the number of flowers. If the age is hidden or not between 1 and 60, grow 24 flowers and never show a number *(changed in Phase 4: `ageMode` is `birthDate`, `typed` (`ageYears`) or `hidden`)* |
 | `senderName`, `revealSender` | `start`, `end` or `never` |
 | `gateLine` | One short line on the gate |
 | `photos[]` | 1 to 15, each with `url`, `publicId`, `width`, `height`, `caption`, `date`, `focalPoint`. Drag to reorder |
@@ -150,7 +150,7 @@ Nothing personal may be hard-coded. Everything below comes from MongoDB and is e
 
 - `/` : a short page that explains the idea, with buttons to see the demo and to create a wish
 - `/create` : the creator form behind one passcode (`CREATOR_PASSCODE`). Steps: Her, Photos, Reasons, Letter, Finish. Saves a draft as he types. Has a phone-sized live preview, and at the end a copy-link button and a share-to-WhatsApp button
-- `/create/[id]` : edit, unpublish or delete. Delete also removes the photos from Cloudinary
+- `/create/[id]` : edit, unpublish or delete. Delete also removes the photos from Cloudinary *(changed in Phase 4 at the user's request: one admin user with email and password, created by `npm run create-admin`; the admin side lives at `/admin/login`, `/admin`, `/admin/wishes/[id]` and `/admin/preview`; see `docs/ARCHITECTURE.md`)*
 - `/w/[slug]` : the wish itself
 - `/w/demo` : a full demo from `src/data/demo-wish.js`. It must work with **no database and no keys**, so I can see the animations right away. Draw simple placeholder pictures as SVG for its photos *(changed in Phase 2 at the user's request: free-licence stock photos, see `public/demo/CREDITS.md`)*
 
@@ -159,7 +159,6 @@ If environment variables are missing, `/create` shows a friendly setup message t
 ```bash
 # .env.example
 MONGODB_URI=
-CREATOR_PASSCODE=
 SESSION_SECRET=
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
@@ -230,7 +229,7 @@ Bulbs, lamp and flame use `#F6A93B`. Text is `#F4EDE0` up to `predawn` and `#2A1
 - **The unlock time is checked on the server.** Call `await connection()`, compare the time, and if it is too early send only the locked state and `unlockAt`. Her name, photos and letter must not appear anywhere in the page source before then. When the countdown ends, refresh the route.
 - Reuse one Mongoose connection stored on `globalThis`, and use `mongoose.models.Wish || mongoose.model(...)`.
 - Files that use secrets start with `import "server-only"`. Only `NEXT_PUBLIC_*` values may reach the browser.
-- Every server action and the upload-signing route must check the creator session first (signed, `httpOnly`, `sameSite=lax` cookie), then validate with zod. Limit passcode attempts.
+- Every server action and the upload-signing route must check the creator session first (signed, `httpOnly`, `sameSite=lax` cookie), then validate with zod. Limit passcode attempts. *(Phase 4: email + password login attempts.)*
 - Sign only the upload settings we allow: our folder, images up to 10 MB, and one MP3 up to 8 MB. Shrink photos in the browser before upload, and handle HEIC files from iPhones.
 - Render all user text as plain text. Never use `dangerouslySetInnerHTML`.
 - Wish pages are `noindex, nofollow`, and drafts are visible only to the creator.
@@ -281,7 +280,7 @@ tests/
 
 **Phase 3: The middle.** Photo line, lanterns and letter, fully finished. **Stop.**
 
-**Phase 4: Real data.** MongoDB, passcode, creator form, uploads, live preview, publish, unlock time, edit and delete. **Stop.**
+**Phase 4: Real data.** MongoDB, passcode, creator form, uploads, live preview, publish, unlock time, edit and delete. **Stop.** *(Became "Admin and real data": admin user, dashboard, full editor; see `docs/PRD.md` §2.)*
 
 **Phase 5: Polish.** Reduced motion, speed, link preview, all sizes, in-app browsers, README with deploy steps for Vercel, MongoDB Atlas and Cloudinary. **Stop.**
 

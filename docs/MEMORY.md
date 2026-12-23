@@ -4,24 +4,23 @@ Keep under 100 lines. Remove entries that no longer matter. Newest decisions at 
 
 ## Current phase
 
-**Phase 3 (The middle): built and proven, waiting for the user's OK** (commit only after approval; the user pushes). Phases 0 to 2 are committed and pushed.
+**Phase 4 (Admin and real data): approved 23 Dec 2026 and committed on `main`; the user pushes.** Phases 0 to 3 are committed and pushed. Next: Phase 5, when the user asks.
 
 Pacing (screens): demo 29.1 (Phase 2: 23.2), 1 photo 25.8, 15 photos 33.3, ten 140-character reasons 41.5, a 2,000-character letter 32.7. About 5 s a screen at a normal scroll.
 
 ## User answers
 
-- Default text is **English only** for now. **One creator** (the user), one passcode, many wishes.
+- Default text is **English only** for now. **One admin** (the user), many wishes.
 - **HEIC without an extra library** (native decode where possible, else Cloudinary converts).
 - Corrections A–D (after Phase 0) are in the docs: sky exactly `predawn` until 5:46; reduced motion uses content heights; the clock is hidden only in the text-free window; the long-name plan (`docs/DESIGN.md` §6, scene 2).
-- Phase 2: demo photos may be free-licence stock JPEGs (no faces, brands or readable signs). `.env.local` exists but is not needed until Phase 4: never open or print it.
+- Phase 2: demo photos may be free-licence stock JPEGs (no faces, brands or readable signs).
 - Phase 3 corrections: **A** sender `start` = gate + signed letter, `end` = unsigned letter, name first in the garden, `never` = nowhere. **B** every reason open and still long enough to read 140 characters at a normal scroll; make the scene longer if needed.
+- Phase 4 changes: **A** one admin user (email + password, scrypt), no passcode, no sign-up, no default credentials; the user runs `npm run create-admin` and is never asked for the password. **B** `/admin/login`, `/admin`, `/admin/wishes/[id]`, `/admin/preview`. **C** age from birth date, typed, or hidden. Tests never touch the real database or Cloudinary (`mongodb-memory-server` allowed as a dev dependency). `.env.local` is filled in: never open or print it.
 
 ## Setup facts
 
-- Next.js 16.5.3, React 19.3, Tailwind 4.3 through the `@tailwindcss/turbopack` loader in `next.config.mjs` (no PostCSS config). ESLint 10 with `eslint-config-next` 16.5.3.
-- `next.config.mjs` came with `cacheComponents: true` and `partialPrefetching: true`. Keep both.
+- Next.js 16.5.3 (`cacheComponents` and `partialPrefetching` on: keep both), React 19.3, Tailwind 4.3 through the `@tailwindcss/turbopack` loader (no PostCSS config). ESLint 10 with `eslint-config-next` 16.5.3.
 - GSAP 3.15, @gsap/react 2.1, Lenis 1.3, Mongoose 9, zod 4, cloudinary 2, nanoid 6, Playwright 1.66 (Chromium and WebKit installed).
-- GSAP skills are installed in `.claude/skills/gsap-*` (tracked by `skills-lock.json`).
 - Next 16 changes that matter here: `proxy.js` replaces middleware (we don't need it); `<Image preload>` or `loading="eager"` replace `priority`; `connection()` waits for a real request; `updateTag` only in Server Actions; hidden routes stay mounted through React `Activity`.
 
 ## Decisions (with reasons)
@@ -31,15 +30,13 @@ Pacing (screens): demo 29.1 (Phase 2: 23.2), 1 photo 25.8, 15 photos 33.3, ten 1
 - **The dawn segment always exists.** With the candle off it becomes a 200 svh text-free "dawn bridge", because no text is allowed between `predawn` and `rose`.
 - **A candle tap drives the scroll** (quick scroll to the flame-out point, 1 s of darkness, then 6 s into the garden), so scroll remains the only thing that moves time, and any touch cancels it.
 - **Demo variants** at `/w/demo/[variant]`, all made up, so every test case runs without a database. `locked` takes `?at=<ms>` (demo only). Long test texts live in `src/data/demo-texts.js`.
-- **Live preview runs in an iframe** (`/create/preview`, postMessage, same origin), because the wish owns the window's scroll and ScrollTriggers.
-- **One creator per deployment.** Edit URLs use the Mongo `_id`, never the share slug.
-- **Session:** HMAC-signed cookie with `node:crypto`. Passcode attempts counted in MongoDB with a TTL index (serverless-safe).
+- **Live preview runs in an iframe** (`/admin/preview`, postMessage, same origin), because the wish owns the window's scroll and ScrollTriggers.
+- **One admin per deployment.** Edit URLs use the Mongo `_id`, never the share slug.
+- **Session:** cookie `bw_admin` = payload `{uid, sv, exp}` + HMAC (`node:crypto`), 30 days; `getAdmin()` also checks the DB `sessionVersion` (password change bumps it). Login failures in MongoDB with a TTL index, keys hashed with `SESSION_SECRET`. `proxy.js` only redirects GETs early; every page, action and route checks the session itself.
 - `birthDate` is a `YYYY-MM-DD` string so time zones cannot shift it. Age is counted to the birthday nearest the reference date.
 - Field limits marked * in `docs/PRD.md` are our own choices (nickname 30, caption 80, gate line 90, WhatsApp 8 to 15 digits).
 - **Git (user's decision):** Claude runs `git add` and `git commit` on `main`, once per phase after approval; the user pushes. `git branch` listing is denied too, so use `git status` to see the branch.
-- Node scripts are `.mjs` (`package.json` has no `"type": "module"`).
 - The sky is six solid layers blended by opacity, never animated colours. A unit test checks the composite equals `skyAt()`.
-- Lenis stays mounted in reduced motion with `smoothWheel: false`, so scroll events keep driving the sky and clock.
 - Gate lock is CSS (`html:has([data-gate="locked"])`) from the server HTML. One screen of hand-off between scenes, where time holds.
 - Server time comes from `requestNow()` (`connection()`, then `Date.now()`), because `react-hooks/purity` rejects `Date.now()` in a component body.
 - Unknown variants return **200** with the not-found UI and `noindex` (Partial Prerendering has already streamed the shell).
@@ -57,6 +54,16 @@ Pacing (screens): demo 29.1 (Phase 2: 23.2), 1 photo 25.8, 15 photos 33.3, ten 1
 - **Photos:** two load with the page, three more before the scene, three ahead of each print; a print develops only once loaded (`.print-wait`). The full view is a native `<dialog>` that grows from the print and uncrops; on close it sets `data-returning` so the focus return does not scroll.
 - **Letter:** SplitText lines with length-weighted ink; a page that fits is centred (`--sheet-shift`, set on measure only); a shadow follows below the reading line; the lamp switches on as the scene starts.
 - **Joins:** whatever shows at a scene's 0% rides in with the stage during the hand-off, so start states are dark or empty (lamp, cake, vignette, lanterns below).
+- **Two copies per wish (Phase 4):** `content` (working copy, autosaved) and `live` (what she sees). Publish / Update live copy one to the other; `updateTag` only then and on unpublish and delete. Uploaded files in use = content ∪ live; orphans are destroyed after each change, demo photos never.
+- **Admin tests** run against `scripts/test-server.mjs` (port 3211, control server 3212): in-memory MongoDB, fake uploads in a temp folder (`MEDIA_FAKE_DIR`), a fresh random admin password per run. Projects `admin` and `admin-webkit` (`npm run test:admin`).
+- `NEXT_PUBLIC_SITE_URL` is inlined at build time, so it must be set in Vercel before the build.
+- **Create buttons are forms** posting to the `startWish` Server Action (redirects to the editor), so they work before hydration on a slow phone.
+
+## For Phase 5 (user's list)
+
+- Shorten the ~1.5 screens of empty sky after her name.
+- Fix the sun resting on the bottom edge on phones before the garden hills.
+- Split `src/app/scenes.css` (479 lines).
 
 ## Known problems and watch-outs
 
@@ -76,14 +83,17 @@ Pacing (screens): demo 29.1 (Phase 2: 23.2), 1 photo 25.8, 15 photos 33.3, ten 1
 - Put `svgOrigin` / `transformOrigin` in **both** `from` and `to` of a `fromTo`, or smoothOrigin shifts the element (petals floated off their stems).
 - Call `contextSafe()` inside the event handler, not during render (the `react-hooks/refs` lint rule fails).
 - WebKit resets `scrollRestoration` on reload and restores the scroll before hydration, so it is set in a `beforeInteractive` script in the root layout.
-- Safari scrolls before it fires `resize`, so painting must not trust a position read during a resize.
-- Safari rounds a fractional scroll target down: round auto-scroll targets up (`Math.ceil`), or the sunrise stops a pixel short of the garden.
+- Safari scrolls before it fires `resize` (never trust a position read during a resize), and rounds a fractional scroll target down (round auto-scroll targets up with `Math.ceil`).
 - Kill the old `next start` on port 3210 (its PID from `lsof`) before rebuilding, or the tests hit the stale server.
 - A Playwright `recordVideo` size must equal the viewport, or the page fills only a corner of a grey frame.
 - Playwright's `locator.click()` scrolls an element inside a sticky stage even when it is fully on screen: tap with `page.mouse` at its box when the scroll position matters.
 - A CSS animation on `opacity` (lamp hum) beats GSAP's inline opacity: tween a wrapper instead.
 - Safari's Tab skips buttons; WebKit tests press Option+Tab (`nextKey()` in the helpers).
+- React resets a form when its action finishes: tests wait for each answer before typing again. Never build the story inside a `display:none` frame: GSAP measuring there moves word spans past their spaces ("Happybirthday") and canvases are 0×0 (`PreviewFrame` waits for a size).
+- Unlayered CSS beats every Tailwind utility: `admin.css` lives in `@layer components`. Tailwind's reset removes `<dialog>` centring (`margin: auto` is set back).
+- Server-rendered dates are built from numbers (`formatUnlock`): Safari's Intl writes "… at 15:35" where Node writes ", 15:35" (hydration error). Move focus in a layout effect, never on a timer (a late timer stole focus mid-typing).
 
-## Next step
+## Phase 4 status and next steps
 
-Phase 4 (real data: MongoDB, passcode, creator form, uploads, live preview, publish, unlock time, edit and delete), when the user asks for it.
+- **Approved and committed (23 Dec 2026).** Admin 50/50 (Chromium 26, WebKit 24), unit 71, story regression 262 (+1 known skip), `npm run check` passes, `check:env` all ok. The real check passed (dummy wish, signed upload as `birthday-wish/<id>/<20 chars>`, publish, open, delete; wish, photo and folder gone).
+- The user still has to run `npm run create-admin` (no admin user exists) and set `NEXT_PUBLIC_SITE_URL` in Vercel before the first deploy. Next: Phase 5 (list above), only when the user asks.

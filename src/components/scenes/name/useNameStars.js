@@ -96,6 +96,12 @@ export function useNameStars(scopeRef, name, progressRef) {
           const w = stage.clientWidth;
           const h = stage.clientHeight;
           state.size = `${w}x${h}`;
+          // A hidden frame (the admin's preview tab) has no size yet: build on the
+          // refresh after it is shown, since onRefresh sees the size change.
+          if (!w || !h) {
+            state.stars = [];
+            return;
+          }
           const phone = w < 768;
           const maxRadius = phone ? MAX_RADIUS.phone : MAX_RADIUS.desktop;
           const boxWidth = Math.round(w * (phone ? 0.86 : 0.7));

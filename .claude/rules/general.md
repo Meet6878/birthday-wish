@@ -25,7 +25,7 @@
 
 ## Errors
 
-- Expected failures (validation, not found, wrong passcode, failed upload) are returned as values such as `{ ok: false, error }` and shown as friendly, specific messages.
+- Expected failures (validation, not found, wrong password, failed upload) are returned as values such as `{ ok: false, error }` and shown as friendly, specific messages.
 - Unexpected failures throw and are caught by an error boundary (`error.js` or `catchError`). Never swallow an error silently.
 - Server logs may include the route and an error code, never personal data (names, letters, numbers, photo URLs).
 

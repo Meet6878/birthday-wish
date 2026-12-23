@@ -3,7 +3,7 @@
 
 # Midnight to Sunrise
 
-A birthday surprise site. The creator fills in one form and gets a private link. She opens it on her phone and scrolls through one night: **11:59 PM at the top, sunrise at the bottom, and her scroll is the only thing that moves time.** Protect that idea: an effect that does not belong to that night is cut.
+A birthday surprise site. The admin fills in one editor and gets a private link. She opens it on her phone and scrolls through one night: **11:59 PM at the top, sunrise at the bottom, and her scroll is the only thing that moves time.** Protect that idea: an effect that does not belong to that night is cut.
 
 ## How we work
 
@@ -29,19 +29,21 @@ npm run build      # production build
 npm start          # serve the production build
 npm run lint       # ESLint
 npm run check      # lint + no .ts/.tsx in src/ + production build (must pass every phase)
+npm run check:env  # "set"/"missing" per env var, then MongoDB and Cloudinary "ok" (never prints values)
+npm run create-admin  # the user runs this: create the admin or reset the password
 npx playwright test   # from Phase 1: screenshots and checks against the production build
 ```
 
 ## Folder map
 
 ```text
-src/app/          routes: /, /w/demo, /w/demo/[variant], /w/[slug], /create, /create/[id], /create/preview, /api/upload/sign
+src/app/          routes: /, /w/demo, /w/demo/[variant], /w/[slug], /admin/login, /admin, /admin/wishes/[id], /admin/preview, /admin/account, /api/upload/sign
 src/actions/      server actions (auth, wishes)
-src/components/   wish/ (root, sky, clock, sound, canvas), scenes/ (8 scenes), art/ (SVG pieces), creator/
+src/components/   wish/ (root, sky, clock, sound, canvas), scenes/ (8 scenes), art/ (SVG pieces), admin/ (login, dashboard, editor)
 src/data/         demo-wish.js, demo-variants.js, default-copy.js, themes.js
 src/lib/          gsap.js, story.js, public-wish.js, schema.js, audio.js, particles.js, db.js, wishes.js, session.js, cloudinary.js, env.js
-src/models/       Wish.js, LoginAttempt.js
-scripts/          check.mjs
+src/models/       Wish.js, AdminUser.js, LoginAttempt.js
+scripts/          check.mjs, check-env.mjs, create-admin.mjs, test-server.mjs, webm-to-mp4.mjs
 tests/            Playwright specs; screenshots go to screenshots/ (git-ignored)
 .claude/          settings.json (deny rules, lint Stop hook), hooks/, rules/, skills/ (GSAP)
 ```

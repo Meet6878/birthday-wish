@@ -127,7 +127,7 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 
 ### 1. The gate (11:59 PM), peak lead-in
 
-- **Start:** ink sky. A huge clock `11:59` in Rozha One, the colon blinking every second. Under it the creator's `gateLine` (body, light). If `revealSender = start`, "from {senderName}" in small text. A quiet hint "tap anywhere" breathes slowly. Scroll is locked.
+- **Start:** ink sky. A huge clock `11:59` in Rozha One, the colon blinking every second. Under it the admin's `gateLine` (body, light). If `revealSender = start`, "from {senderName}" in small text. A quiet hint "tap anywhere" breathes slowly. Scroll is locked.
 - **Tap:** the digits flip card-style to `12:00` (`slow`, `ease-burst`). Warm light spreads as a `clip-path: circle()` from the tap point (`heavy`), then settles into the night. About 60 sparks from the shared canvas. The music fades in over 1.6 s. Scroll unlocks and the hint becomes a small falling line, meaning "scroll".
 - **0%:** clock 12:00, centred. **25%:** the gate line fades and drifts up 12 px. **50%:** the big clock shrinks and travels toward the top-right corner. **75%:** it lands exactly on the story clock pill, which takes over (crossfade). **100%:** an empty night sky; the corner clock reads 12:00.
 - **Phone:** clock `28vw`; the gate line is at most 2 lines. **RM:** the digits crossfade, there is no burst, and the clock fades into the corner.
@@ -200,7 +200,7 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 
 ### 7. Sunrise garden (6:10 to 6:40 AM)
 
-- **Start:** morning sky, the sun half up, a field of layered hills (SVG). Buds in rows with depth: N = her age if `showAge` and 1 to 60, otherwise 24.
+- **Start:** morning sky, the sun half up, a field of layered hills (SVG). Buds in rows with depth: N = her age if it is shown (`ageMode` not `hidden`) and 1 to 60, otherwise 24.
 - **0%:** the sun climbs slowly (`ease-sky`).
 - **25%:** the flowers open in a wave from left to right: each stem draws, then the petals unfold (`ease-light`). If the age is shown, "{age} flowers for {age} years" appears in dark display type.
 - **50%:** all open. **Still beat.** A few petals drift.
@@ -219,3 +219,15 @@ Each storyboard gives the start state, then the stage at 0, 25, 50, 75 and 100% 
 - The built-in track is an original music-box loop in Web Audio: about 16 bars, pentatonic, bell-like sine partials with a fast attack and long decay, and a soft low drone. It fades in from the gate tap and pauses when the tab is hidden.
 - A short soft "flick" plays on the gate flip; the candle snuff is silence (the music dips to about −18 dB, close to silence, through the darkness, then swells back with the sunrise). Changed in Phase 2 from 6 dB, which did not read as quiet.
 - The mute button is always visible, `aria-pressed`, at least 44 px. Only a wish with no music at all (`music: none`) hides it, because then nothing plays.
+
+## 9. Admin side
+
+Calm and plain, so her night stays the only show. One person uses it, often on a phone.
+
+- **Paper, not night:** `--admin-bg #f6f0e6`, cards `#fffbf5`, lines `#ddcfbb`, ink `#2a1e1a`, muted `#64544a`, the marigold accent `#e8912d` for the one main button on a screen, focus ring `#1b2b4b` (3 px). Error `#a12c2c`, ok `#2f6b3a`, warning `#8a4b0b`. Every text colour is at least 4.5:1 on the card and the page.
+- **Type:** Rozha One for page and section titles (the wish's display face, small doses), Mukta for everything else, 16 px base so iPhone never zooms into a field.
+- **Layout:** one column on phones, with Edit / Preview tabs. From 1024 px the form sits left and the phone preview (390 × 844, scaled to fit) stays beside it. Grid tracks are `minmax(0, 1fr)`, so wide content never scrolls the page sideways. The header and section nav are sticky and solid (no see-through bars).
+- **Fields:** a visible label above, hint and counter below, the problem in red right under the field and a dot on its section in the nav. Counters count characters as people do (graphemes). Textareas grow with their text.
+- **Buttons:** at least 44 px, pill shaped. Primary is marigold; quiet buttons are plain text; anything that cannot be undone asks first in a native `<dialog>` whose safe choice ("Keep it") has focus.
+- **Status in words, never colour alone:** Draft / Scheduled / Live chips; Saved / Saving… / Not saved (with the reason, shortened on phones).
+- `src/app/admin/admin.css` is in Tailwind's `components` layer, so utility classes on the same element win.

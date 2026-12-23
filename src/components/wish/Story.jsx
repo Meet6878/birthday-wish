@@ -19,6 +19,7 @@ import ParticleCanvas from "@/components/wish/ParticleCanvas";
 import { createParticleEngine } from "@/components/wish/particle-engine";
 import { runAutoSunrise } from "@/components/wish/auto-sunrise";
 import { installTestHook } from "@/components/wish/test-hook";
+import { usePreviewBridge } from "@/components/wish/preview-bridge";
 import { StoryContext } from "@/components/wish/StoryContext";
 import { REDUCED_MOTION } from "@/components/wish/useReducedMotion";
 import Gate from "@/components/scenes/Gate";
@@ -34,7 +35,7 @@ const FLAME_OUT_LOCAL = 0.52; // just past the snuff (0.5), inside the dark hold
 const easeHeavy = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const prefersReduced = () => window.matchMedia(REDUCED_MOTION).matches;
 
-export default function Story({ wish }) {
+export default function Story({ wish, preview = null }) {
   const lenis = useLenis();
   const rootRef = useRef(null);
   const skyRef = useRef(null);
@@ -245,6 +246,8 @@ export default function Story({ wish }) {
     });
     return true;
   }, []);
+
+  usePreviewBridge(preview, { openGate, live });
 
   const registerProbe = useCallback((name, read) => {
     const { probes } = live.current;

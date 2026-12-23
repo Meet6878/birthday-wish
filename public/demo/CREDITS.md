@@ -31,3 +31,5 @@ was cropped and resized (longest side at most 1600 px) and saved as JPEG of abou
 To replace a photo: keep the same rules (free licence, no faces, brands or
 readable signs, longest side ≤ 1600 px, about 300 KB), look at it before using
 it, and update this table.
+
+`tests/fixtures/latte.heic` is `latte.jpg` above, converted to HEIC at 640 px (macOS `sips`) for the upload tests.

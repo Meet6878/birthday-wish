@@ -52,6 +52,21 @@ export function computeAge(birthDate, refMs, timeZone) {
 
 const trimmed = (value) => (typeof value === "string" ? value.trim() : "");
 
+/**
+ * The age to show, or null. `ageMode`: from the birth date, typed by the admin
+ * (the age she is turning), or hidden. Older documents used `showAge: false`.
+ */
+export function resolveAge(wish, nowMs) {
+  const mode = wish.ageMode || (wish.showAge === false ? "hidden" : "birthDate");
+  let raw = null;
+  if (mode === "typed") raw = Number.isInteger(wish.ageYears) ? wish.ageYears : null;
+  else if (mode === "birthDate") {
+    const refMs = wish.unlockAt ? Date.parse(wish.unlockAt) : nowMs;
+    raw = computeAge(wish.birthDate, Number.isFinite(refMs) ? refMs : nowMs, wish.unlockTimeZone);
+  }
+  return raw !== null && raw >= 1 && raw <= 60 ? raw : null;
+}
+
 export function buildPublicWish(wish, nowMs) {
   const relationship = RELATIONSHIPS.includes(wish.relationship) ? wish.relationship : "crush";
   const copy = COPY[relationship];
@@ -59,10 +74,11 @@ export function buildPublicWish(wish, nowMs) {
   const nickname = trimmed(wish.nickname);
   const displayName = nickname || name;
 
-  const refMs = wish.unlockAt ? Date.parse(wish.unlockAt) : nowMs;
-  const rawAge = computeAge(wish.birthDate, Number.isFinite(refMs) ? refMs : nowMs, wish.unlockTimeZone);
-  const age = wish.showAge !== false && rawAge !== null && rawAge >= 1 && rawAge <= 60 ? rawAge : null;
+  const age = resolveAge(wish, nowMs);
   const flowerCount = age ?? NO_AGE_FLOWERS;
+  // The admin's own wording where given ("" means the default), tokens filled the same way.
+  const own = wish.texts || {};
+  const pick = (key, fallback) => trimmed(own[key]) || fallback;
 
   const senderName = trimmed(wish.senderName);
   const at = ["start", "end"].includes(wish.revealSender) ? wish.revealSender : null;
@@ -83,7 +99,7 @@ export function buildPublicWish(wish, nowMs) {
   const vars = { name: displayName, age: age ?? "", sender: senderName };
   const reply =
     digits.length >= 8 && digits.length <= 15
-      ? { url: `https://wa.me/${digits}?text=${encodeURIComponent(fillCopy(copy.replyText, vars))}` }
+      ? { url: `https://wa.me/${digits}?text=${encodeURIComponent(fillCopy(pick("replyText", copy.replyText), vars))}` }
       : null;
 
   const scenes = wish.scenes || {};
@@ -98,7 +114,7 @@ export function buildPublicWish(wish, nowMs) {
     age,
     flowerCount,
     sender,
-    gateLine: trimmed(wish.gateLine) || copy.gateLine,
+    gateLine: fillCopy(trimmed(wish.gateLine) || copy.gateLine, vars),
     photos,
     reasons,
     letter,
@@ -113,10 +129,10 @@ export function buildPublicWish(wish, nowMs) {
     },
     copy: {
       ...SHARED_COPY,
-      happyBirthday: copy.happyBirthday,
-      candlePrompt: fillCopy(copy.candlePrompt, vars),
-      flowersLine: age ? fillCopy(copy.flowersWithAge, vars) : copy.flowersNoAge,
-      letterGreeting: fillCopy(copy.letterGreeting, vars),
+      happyBirthday: fillCopy(pick("happyBirthday", copy.happyBirthday), vars),
+      candlePrompt: fillCopy(pick("candlePrompt", copy.candlePrompt), vars),
+      flowersLine: fillCopy(pick("flowersLine", age ? copy.flowersWithAge : copy.flowersNoAge), vars),
+      letterGreeting: fillCopy(pick("letterGreeting", copy.letterGreeting), vars),
       senderFrom: sender ? fillCopy(SHARED_COPY.senderFrom, vars) : "",
       senderSign: sender ? fillCopy(SHARED_COPY.senderSign, vars) : "",
     },

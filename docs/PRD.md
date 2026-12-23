@@ -1,6 +1,6 @@
 # PRD: Midnight to Sunrise
 
-A birthday surprise website. The creator fills in one form and gets a private link. She opens it on her phone, usually from WhatsApp or Instagram, and scrolls through one night: midnight at the top, sunrise at the bottom. Scrolling is the only thing that moves time.
+A birthday surprise website. The admin (the person making the wish) fills in one editor and gets a private link. She opens it on her phone, usually from WhatsApp or Instagram, and scrolls through one night: midnight at the top, sunrise at the bottom. Scrolling is the only thing that moves time.
 
 Look, timing and storyboards: `docs/DESIGN.md`. How it is built: `docs/ARCHITECTURE.md`. The original brief: `docs/PROMPT.md`.
 
@@ -8,23 +8,24 @@ Look, timing and storyboards: `docs/DESIGN.md`. How it is built: `docs/ARCHITECT
 
 | User | Context | Wants |
 | :- | :- | :- |
-| **Creator** (one person, holds the passcode) | Desktop or phone, a few evenings before her birthday | To make something that feels hand-made and personal without design skills, and to be sure nothing leaks early |
+| **Admin** (one person, signs in with email and password) | Desktop or phone, a few evenings before her birthday | To make something that feels hand-made and personal without design skills, and to be sure nothing leaks early |
 | **Birthday girl** (the recipient) | Phone, in a WhatsApp or Instagram in-app browser, often at midnight, sometimes on slow data | A surprise that feels personal, never confusing, never stuck, and readable at her own pace |
 
-There is one creator per deployment (one `CREATOR_PASSCODE`). The creator can make several wishes.
+There is one admin user per deployment, created in the terminal with `npm run create-admin` (no sign-up page). The admin can make several wishes.
 
 ## 2. User stories
 
-### Creator
+### Admin
 
-1. I enter the passcode once and stay signed in on this device for 30 days.
-2. I fill in her name, nickname, relationship, birthday and whether to show her age, and see sensible default text that matches the relationship.
-3. I add 1 to 15 photos from my phone or computer, including iPhone HEIC photos, then reorder them by dragging, add a caption and date to each, and tap the photo to set its focal point.
-4. I write up to 10 reasons, a letter and a final message, or leave them empty to skip those scenes.
-5. I choose music (built-in, my own MP3 up to 8 MB, or none), a theme, which middle scenes to show, an optional unlock time with time zone, and an optional WhatsApp number for her reply.
-6. Everything saves as a draft while I type, and a phone-sized live preview shows the result.
-7. I publish, then copy the link or share it straight to WhatsApp.
-8. I can come back, edit (the link stays the same), unpublish or delete. Delete also removes the photos and music from Cloudinary.
+1. I sign in at `/admin/login` with my email and password and stay signed in on this device for 30 days. I can sign out, and changing my password signs out my other devices.
+2. My dashboard lists every wish with her name, first photo, status (draft, scheduled, live) and last edit. From there I create, edit, preview, copy the link, share on WhatsApp, duplicate, unpublish or delete (with a confirmation). "Start from sample" makes a draft full of dummy text and the demo photos.
+3. I fill in her name, nickname, relationship and her age: from her birth date, typed in (when I don't know the year), or hidden. Default text matches the relationship.
+4. I add 1 to 15 photos at once from my phone or computer, including iPhone HEIC photos, with progress and retry; reorder by dragging or with up/down buttons; add a caption and date; set the focal point; replace or remove.
+5. I write up to 10 reasons (add, edit, reorder, remove), a letter and a final message, with character counters, or leave them empty to skip those scenes.
+6. I can rewrite the gate line, the "Happy birthday" line, the candle prompt, the flowers line, the letter greeting and the WhatsApp reply text; each shows the default and has "use default".
+7. I choose a theme (with small previews), music (built-in, my own MP3 up to 8 MB, or none), which middle scenes to show, my name and when to reveal it, her WhatsApp number, and an optional unlock date, time and time zone (default Asia/Kolkata).
+8. Everything autosaves with a clear saved / saving / not saved state. A phone-sized live preview sits beside the form on desktop and in a tab on phones, with a button to jump to each scene.
+9. Publishing shows a checklist of anything missing, then the link, copy and WhatsApp share. Edits to a live wish stay private until I press "Update live wish". The link never changes. Delete also removes the photos and music from Cloudinary.
 
 ### Birthday girl
 
@@ -64,12 +65,15 @@ Validation lives in one zod schema (`src/lib/schema.js`) used by the form and th
 | `name` | string | Required, trimmed, 1–40 characters (counted as graphemes), any language |
 | `nickname` | string | Optional, ≤ 30 * |
 | `relationship` | enum | `crush` (default *), `girlfriend`, `friend`. Changes default text only |
-| `birthDate` | `YYYY-MM-DD` string | Optional *, not in the future, year ≥ 1900 * |
-| `showAge` | boolean | Default `true` *. Age shown only if birthDate is set and the age is 1–60, else 24 flowers and no number |
+| `ageMode` | enum | `birthDate` (default *), `typed`, `hidden` |
+| `birthDate` | `YYYY-MM-DD` string | Used when `ageMode` is `birthDate`. Not in the future, year ≥ 1900 * |
+| `ageYears` | integer | Used when `ageMode` is `typed`: the age she is turning, 1–120 * |
+| (age shown) | | Only when the resulting age is 1–60, else 24 flowers and no number |
 | `senderName` | string | Optional, ≤ 40 * |
 | `revealSender` | enum | `start`, `end` (default *), `never`. `start`: "from {senderName}" at the gate and the letter signed. `end`: the letter is not signed; the name first appears in the garden. `never`: the name is shown nowhere and is not sent to the page. Empty `senderName` behaves as `never` |
 | `gateLine` | string | Optional, ≤ 90 * (default from copy) |
-| `photos[]` | array | 1–15 items: `url` (our Cloudinary folder only), `publicId`, `width`, `height` (positive integers), `caption` ≤ 80 *, `date` optional `YYYY-MM-DD`, `focalPoint` `{x, y}` in 0–1 (default 0.5, 0.5) |
+| `texts` | object | Optional overrides, empty = default from copy: `happyBirthday` ≤ 40 *, `candlePrompt` ≤ 80 *, `flowersLine` ≤ 80 *, `letterGreeting` ≤ 60 *, `replyText` ≤ 200 *. `{name}`, `{age}` and `{sender}` are filled in |
+| `photos[]` | array | 1–15 items to publish (a draft may have 0): `url` (our Cloudinary folder, or a `/demo/` photo for samples), `publicId`, `width`, `height` (positive integers), `caption` ≤ 80 *, `date` optional `YYYY-MM-DD`, `focalPoint` `{x, y}` in 0–1 (default 0.5, 0.5) |
 | `reasons[]` | array | 0–10 strings, each 1–140 characters, blanks dropped |
 | `letter` | string | ≤ 2,000 characters, line breaks kept |
 | `finalMessage` | string | ≤ 200 (default from copy when empty) |
@@ -79,11 +83,11 @@ Validation lives in one zod schema (`src/lib/schema.js`) used by the form and th
 | `theme` | enum | `marigold` (default), `rose`, `jasmine` |
 | `scenes` | object | `{ photos, lanterns, letter, candle }`, all default `true` |
 | `slug` | string | `nanoid(12)`, created once, never derived from her name |
-| `status` | enum | `draft` (default) or `published` |
+| `status` | enum | `draft` (default) or `published`. A published wish has a separate `live` copy that only "Publish" and "Update live wish" change |
 
-**Default text** lives in `src/data/default-copy.js`, per relationship. `crush` is light and warm with no pressure, and never says "love", "mine" or "forever" unless the creator types it. `girlfriend` can be openly romantic. `friend` is funny and fond. The UI copy is English; names and user text can be in any language.
+**Default text** lives in `src/data/default-copy.js`, per relationship. `crush` is light and warm with no pressure, and never says "love", "mine" or "forever" unless the admin types it. `girlfriend` can be openly romantic. `friend` is funny and fond. The UI copy is English; names and user text can be in any language.
 
-**Her age** is counted to the occurrence of her birthday nearest the reference date: `unlockAt` if set, otherwise the request time in `unlockTimeZone`. A 29 February birthday falls on 28 February in non-leap years.
+**Her age** (mode `birthDate`) is counted to the occurrence of her birthday nearest the reference date: `unlockAt` if set, otherwise the request time in `unlockTimeZone`. A 29 February birthday falls on 28 February in non-leap years. In mode `typed` the typed number is used as it is.
 
 ## 5. Edge cases
 
@@ -91,14 +95,14 @@ Validation lives in one zod schema (`src/lib/schema.js`) used by the form and th
 - **Photos:** 1 photo; 15 photos; tall, wide and square mixed; panoramas wider than 1.6:1 (cropped around the focal point); HEIC from iPhone; files over 10 MB after shrinking (rejected with a message); non-images (rejected).
 - **Empty content:** no reasons, no letter, all middle scenes off (the story is gate, name, dawn bridge, garden), no birthday, age hidden, age out of range, no sender name, no WhatsApp number (reply button hidden).
 - **Time:** unlock time passes while the page is open (the route refreshes); the phone's clock is wrong (the countdown uses the server time offset); viewed days before or after the birthday; 29 February.
-- **Status:** a draft link opened by anyone but the creator, an unpublished wish and a deleted wish all show the same "not found" page.
-- **Setup:** missing env vars (`/create` names them; `/w/demo` still works); database down (the wish page shows a gentle "couldn't load, try again" message, not a crash).
+- **Status:** a draft link opened by anyone but the signed-in admin, an unpublished wish and a deleted wish all show the same "not found" page. Edits to a live wish are not visible until "Update live wish".
+- **Setup:** missing env vars (`/admin` names them; `/w/demo` still works); database down (the wish page shows a gentle "couldn't load, try again" message, not a crash); no admin user yet (the login page says to run `npm run create-admin`, without saying whether an email exists).
 - **Device:** reduced motion; mic denied, missing or blocked in an in-app browser (tap works the same); autoplay blocked (sound only starts from the gate tap); iPhone silent switch; tab hidden (music and canvas pause); rotation and address-bar resizes (no jumps); slow 3G (the gate works before photos load); reload mid-story (starts again at the gate).
-- **Creator:** autosave fails or goes offline (visible "not saved, retrying" state); upload fails (retry per photo); two tabs editing (last write wins); wrong passcode 5 times in 15 minutes (locked out for the rest of the window).
+- **Admin:** autosave fails or goes offline (visible "not saved, retrying" state); the session expires while editing (her typed text stays, a sign-in dialog appears, then the save goes through); upload fails, stalls or the file is too big (message and retry per photo); two tabs editing (last write wins); wrong email or password (one message for both); 5 failures in 15 minutes (locked out for the rest of the window).
 
 ## 6. Out of scope
 
-Accounts or more than one creator, payments, view tracking or read receipts, storing her replies, video, UI translations, email or SMS delivery, editing on the wish page, offline or PWA mode, push notifications, custom domains, and merging edits from two tabs.
+Sign-up pages, more than one admin user, password reset by email (the terminal script resets it), payments, view tracking or read receipts, storing her replies, video, UI translations, email or SMS delivery, editing on the wish page, offline or PWA mode, push notifications, custom domains, and merging edits from two tabs.
 
 ## 7. Acceptance checklist
 
@@ -134,12 +138,20 @@ A phase is done when the items it touches pass, proven as described in `CLAUDE.m
 
 **Data and security**
 
-20. `/create` without env vars shows a setup message naming the missing variables.
-21. The passcode gate rate-limits attempts; the session cookie is signed, `httpOnly` and `sameSite=lax`.
-22. Every server action and the upload-signing route reject requests without a session, and validate input with zod.
-23. Drafts autosave; publish, unpublish, edit and delete work; delete removes the Cloudinary photos and music.
+20. `/admin` without env vars shows a setup message naming the missing variables.
+21. Login rate-limits attempts and uses one message for a wrong email or password; the session cookie is signed, `httpOnly`, `sameSite=lax` and lasts 30 days; changing the password signs out other devices.
+22. Every admin page, server action and the upload-signing route refuse requests without a valid session (checked on the server), and validate input with zod.
+23. Drafts autosave; publish, update live, unpublish, duplicate, edit and delete work; delete removes the Cloudinary photos and music. Edits to a live wish stay private until "Update live wish".
 24. Uploads are signed for our folder only; photos are shrunk in the browser; HEIC is handled; MP3 over 8 MB is rejected.
 25. With `unlockAt` in the future, the page source contains no name, photo URL, letter or reason (checked by searching the HTML), and the page refreshes itself when the countdown ends.
 26. Wish pages are `noindex, nofollow`; the link preview never shows her photos or text.
 27. No user text is rendered with `dangerouslySetInnerHTML`; no secret reaches the browser bundle.
 28. `git status --short` shows no real names, photos, numbers, letters, keys or `.env` files.
+
+**Admin**
+
+29. There is no sign-up page and no default email or password in the code; `npm run create-admin` creates the admin or resets the password (hidden prompt, at least 10 characters).
+30. The dashboard shows every wish (name, first photo, draft / scheduled / live, last edit) with create, edit, preview, copy link, WhatsApp share, duplicate, unpublish and delete with confirmation, and a friendly empty state.
+31. Every field of the wish is editable in the editor (sections 1–8), with messages beside the field that has the problem, and the editor works on a 390 px phone and with the keyboard only.
+32. The live preview updates as she types and can jump to each scene.
+33. Automated tests use an in-memory database and a fake upload service, never the real MongoDB or Cloudinary.

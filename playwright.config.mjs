@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 // Projects: `unit` (pure lib tests, no browser or server), `e2e` (Chromium,
@@ -6,9 +7,21 @@ import { defineConfig, devices } from "@playwright/test";
 // left out) and `perf` (Chromium 4x CPU frame times). Frame times only mean
 // something with nothing else running, so `perf` waits for both story projects
 // and runs alone; `npm run test:perf` runs it by itself (--no-deps).
+// `admin` and `admin-webkit` test the admin side against scripts/test-server.mjs
+// on port 3211: an in-memory MongoDB and a fake upload service, so tests never
+// touch the real database or Cloudinary. The test admin's password is made
+// fresh for every run (workers inherit it through the environment). The two
+// share one server and its data, so `admin-webkit` runs after `admin` (alone:
+// --project=admin-webkit --no-deps).
 // Screenshots go to screenshots/.
 const PORT = 3210;
-const unitOnly = process.argv.some((arg) => arg === "--project=unit" || arg === "unit");
+const ADMIN_PORT = 3211;
+const projectArgs = process.argv.filter((arg) => arg.startsWith("--project=")).map((arg) => arg.slice(10));
+const unitOnly = projectArgs.length > 0 && projectArgs.every((p) => p === "unit");
+const adminOnly = projectArgs.length > 0 && projectArgs.every((p) => p.startsWith("admin"));
+const wantsAdmin = projectArgs.length === 0 || projectArgs.some((p) => p.startsWith("admin"));
+process.env.BW_TEST_ADMIN_EMAIL ??= "admin@example.test";
+process.env.BW_TEST_ADMIN_PASSWORD ??= randomBytes(18).toString("base64url");
 
 export default defineConfig({
   forbidOnly: !!process.env.CI,
@@ -38,13 +51,45 @@ export default defineConfig({
       workers: 1,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT}` },
     },
+    {
+      name: "admin",
+      testDir: "tests/admin",
+      workers: 1,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${ADMIN_PORT}` },
+    },
+    {
+      name: "admin-webkit",
+      testDir: "tests/admin",
+      testIgnore: ["admin-screens.spec.js"],
+      workers: 1,
+      dependencies: ["admin"],
+      use: { ...devices["Desktop Safari"], baseURL: `http://localhost:${ADMIN_PORT}` },
+    },
   ],
   webServer: unitOnly
     ? undefined
-    : {
-        command: `npm run start -- --port ${PORT}`,
-        url: `http://localhost:${PORT}/w/demo`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 60_000,
-      },
+    : [
+        ...(adminOnly
+          ? []
+          : [
+              {
+                command: `npm run start -- --port ${PORT}`,
+                url: `http://localhost:${PORT}/w/demo`,
+                reuseExistingServer: !process.env.CI,
+                timeout: 60_000,
+              },
+            ]),
+        ...(wantsAdmin
+          ? [
+              {
+                command: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-server.mjs`,
+                url: `http://localhost:${ADMIN_PORT}/`,
+                env: { PORT: String(ADMIN_PORT) },
+                reuseExistingServer: false,
+                gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
+                timeout: 120_000,
+              },
+            ]
+          : []),
+      ],
 });

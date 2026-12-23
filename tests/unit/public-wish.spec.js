@@ -30,7 +30,7 @@ test.describe("age", () => {
   });
 
   test("hidden or out of range: no age, 24 flowers", () => {
-    expect(buildPublicWish({ ...DEMO_WISH, showAge: false }, NOW)).toMatchObject({ age: null, flowerCount: 24 });
+    expect(buildPublicWish({ ...DEMO_WISH, ageMode: "hidden" }, NOW)).toMatchObject({ age: null, flowerCount: 24 });
     expect(buildPublicWish({ ...DEMO_WISH, birthDate: "1950-01-01" }, NOW)).toMatchObject({ age: null, flowerCount: 24 });
     expect(buildPublicWish(DEMO_WISH, NOW)).toMatchObject({ age: 24, flowerCount: 24 });
   });
